@@ -38,11 +38,10 @@ AddEventHandler('d-jobcreator:loadjobstashes', function()
     LoadJobStashes()
 end)
 
-AddEventHandler('onServerResourceStart', function(resourceName)
-    if resourceName == GetCurrentResourceName() then
-        print("⌛ Waiting for data, before loading stashes...")
-        SetTimeout(1000, LoadJobStashes)
-    end
+-- Sent by database.lua once the stash columns exist.
+AddEventHandler('d-jobcreator:databaseReady', function()
+    print("⌛ Waiting for data, before loading stashes...")
+    SetTimeout(1000, LoadJobStashes)
 end)
 
 RegisterNetEvent('esx:playerLoaded', function(playerId)

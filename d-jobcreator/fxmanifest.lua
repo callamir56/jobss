@@ -5,7 +5,7 @@ author 'Djonza'
 description 'Job creator script'
 version '1.0.0'
 
-server_scripts {'@oxmysql/lib/MySQL.lua', 'server.lua', 'stashes-server.lua'}
+server_scripts {'@oxmysql/lib/MySQL.lua', 'server.lua', 'stashes-server.lua', 'database.lua'}
 client_scripts {'client.lua', 'stashes-client.lua'}
 shared_scripts { '@ox_lib/init.lua', '@es_extended/imports.lua', 'config.lua'}
 ui_page 'html/index.html'

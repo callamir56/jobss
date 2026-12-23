@@ -438,7 +438,7 @@ registerAdminEvent("d-jobcreator:getStashLocation", function(job)
     local src = source
     local result = MySQL.query.await("SELECT stash_location, stash_capacity, stash_slots FROM jobs WHERE `name` = ?", { job })
     if result and #result > 0 then
-        local stashLocation = json.decode(result[1].stash_location)
+        local stashLocation = result[1].stash_location and json.decode(result[1].stash_location) -- NULL until a stash is set
         local stashCapacity = tonumber(result[1].stash_capacity)
         local stashSlots = tonumber(result[1].stash_slots)
         print('Stash capacity is', stashCapacity)
