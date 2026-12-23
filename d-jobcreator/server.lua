@@ -1,7 +1,60 @@
 lib.locale()
 
-RegisterNetEvent('d-jobcreator:requestJobsList')
-AddEventHandler('d-jobcreator:requestJobsList', function()
+-- Checked on the server: the client copy of the group can be outdated (older ESX
+-- versions don't send it after setGroup) and can be faked by a cheater.
+local function isAllowed(src)
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if not xPlayer then
+        return false
+    end
+
+    local group = xPlayer.getGroup()
+    for _, allowedGroup in ipairs(Config.AllowedGroups) do
+        if group == allowedGroup then
+            return true
+        end
+    end
+    return false
+end
+
+local function notifyNoPermission(src)
+    TriggerClientEvent('sendNotificationClient', src, 'error', locale('no_permissions'), 3000)
+end
+
+-- Net event that only runs for players in Config.AllowedGroups.
+local function registerAdminEvent(eventName, handler)
+    RegisterNetEvent(eventName, function(...)
+        local src = source
+        if isAllowed(src) then
+            handler(...)
+        else
+            notifyNoPermission(src)
+        end
+    end)
+end
+
+-- Makes ESX pick up database changes to a job without a server restart.
+local function refreshEsxJob(jobName)
+    if ESX.RefreshJob then -- newer ESX only, also updates online players with this job
+        ESX.RefreshJob(jobName)
+    elseif ESX.RefreshJobs then
+        ESX.RefreshJobs()
+    end
+end
+
+RegisterCommand(Config.openJobCreator, function(source)
+    if source == 0 then
+        return
+    end
+
+    if isAllowed(source) then
+        TriggerClientEvent('d-jobcreator:open', source)
+    else
+        notifyNoPermission(source)
+    end
+end, false)
+
+registerAdminEvent('d-jobcreator:requestJobsList', function()
     local src = source
     local jobs = {}
     local result = MySQL.query.await('SELECT * FROM jobs')
@@ -13,8 +66,7 @@ AddEventHandler('d-jobcreator:requestJobsList', function()
     TriggerClientEvent('d-jobcreator:receiveJobsList', src, jobs)
 end)
 
-RegisterNetEvent('d-jobcreator:getJobGrades')
-AddEventHandler('d-jobcreator:getJobGrades', function(jobName)
+registerAdminEvent('d-jobcreator:getJobGrades', function(jobName)
     local src = source
     local grades = {}
     local query = 'SELECT job_name, grade, name, label, salary FROM job_grades WHERE job_name = ? ORDER BY grade ASC'
@@ -33,8 +85,7 @@ AddEventHandler('d-jobcreator:getJobGrades', function(jobName)
     TriggerClientEvent('d-jobcreator:receiveJobGrades', src, grades)
 end)
 
-RegisterNetEvent('d-jobcreator:updateJobGrades')
-AddEventHandler('d-jobcreator:updateJobGrades', function(updates)
+registerAdminEvent('d-jobcreator:updateJobGrades', function(updates)
     if not updates or #updates == 0 then
         print("ERROR: No data received")
         return
@@ -64,6 +115,8 @@ AddEventHandler('d-jobcreator:updateJobGrades', function(updates)
             print("Successfully updated job_grades for job:", jobName, "and grade:", grade)
         end
     end
+    refreshEsxJob(updates[1].job_name)
+
     if failCount > 0 then
         typee = 'error'
         message = locale('job_grade_update_failed')
@@ -75,8 +128,7 @@ AddEventHandler('d-jobcreator:updateJobGrades', function(updates)
 end)
 
 
-RegisterNetEvent('d-jobcreator:addJob')
-AddEventHandler('d-jobcreator:addJob', function(new)
+registerAdminEvent('d-jobcreator:addJob', function(new)
     if not new then
         print("ERROR: No data received.")
         return
@@ -112,8 +164,7 @@ end)
 
 
 
-RegisterNetEvent('d-jobcreator:addJobGrade')
-AddEventHandler('d-jobcreator:addJobGrade', function(update)
+registerAdminEvent('d-jobcreator:addJobGrade', function(update)
     if not update then
         print("ERRO: No data received.")
         return
@@ -147,8 +198,8 @@ AddEventHandler('d-jobcreator:addJobGrade', function(update)
         return
     end
     local insertJobGradesQuery = [[
-        INSERT INTO job_grades (job_name, name, grade, label, salary) 
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO job_grades (job_name, name, grade, label, salary, skin_male, skin_female) 
+        VALUES (?, ?, ?, ?, ?, '{}', '{}')
     ]]
     local affectedRows1 = MySQL.Sync.execute(insertJobGradesQuery, {jobName, name, grade, label, salary})
 
@@ -159,6 +210,7 @@ AddEventHandler('d-jobcreator:addJobGrade', function(update)
     end
 
     if affectedRows1 > 0 then
+        refreshEsxJob(jobName) -- a new job only becomes usable in ESX once it has a grade
         TriggerClientEvent('sendNotificationClient', playerSource, 'success', locale("job_grade_added"), 3000)
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_grade_added_failed'), 3000)
@@ -166,14 +218,14 @@ AddEventHandler('d-jobcreator:addJobGrade', function(update)
     end
 end)
 
-RegisterNetEvent('d-jobcreator:deleteJobGrade')
-AddEventHandler('d-jobcreator:deleteJobGrade', function(jobName, grade)
+registerAdminEvent('d-jobcreator:deleteJobGrade', function(jobName, grade)
     local playerSource = source
     local deleteQuery = [[
         DELETE FROM job_grades WHERE job_name = ? AND grade = ?
     ]]
     local affectedRows = MySQL.Sync.execute(deleteQuery, {jobName, grade})
     if affectedRows > 0 then
+        refreshEsxJob(jobName)
      --   TriggerClientEvent('sendNotificationClient', playerSource, 'success', locale('job_grade_deleted'), 3000)
         TriggerClientEvent('d-jobcreator:receiveJobGrades', -1, MySQL.query.await('SELECT * FROM job_grades WHERE job_name = ?', {jobName}))
     else
@@ -184,8 +236,7 @@ end)
 
 
 
-RegisterNetEvent('d-jobcreator:deleteJob')
-AddEventHandler('d-jobcreator:deleteJob', function(jobName)
+registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
     local playerSource = source
     if not jobName then
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('no_job_found'), 3000)
@@ -213,6 +264,7 @@ AddEventHandler('d-jobcreator:deleteJob', function(jobName)
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_deleted_failed'), 3000)
        -- print("ERROR: Failed to delete job ", jobName)
     else
+        refreshEsxJob(jobName)
         TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
 
     end
@@ -231,8 +283,7 @@ AddEventHandler('d-jobcreator:deleteJob', function(jobName)
     end
 end)
 
-RegisterServerEvent('garage:getGaragesForJob')
-AddEventHandler('garage:getGaragesForJob', function(job)
+registerAdminEvent('garage:getGaragesForJob', function(job)
     local source = source
     local garages = {}
 
@@ -259,8 +310,7 @@ AddEventHandler('garage:getGaragesForJob', function(job)
     end)
 end)
 
-RegisterServerEvent('garage:addNewGarage')
-AddEventHandler('garage:addNewGarage', function(addGarageData)
+registerAdminEvent('garage:addNewGarage', function(addGarageData)
     local playerSource = source
     if not addGarageData then
         TriggerClientEvent("sendNotificationClient", playerSource, 'error', locale('no_data_received'), 3000)
@@ -304,8 +354,7 @@ AddEventHandler('garage:addNewGarage', function(addGarageData)
 end)
 
 
-RegisterServerEvent('d-jobcreator:updateGarage')
-AddEventHandler('d-jobcreator:updateGarage', function(updatedGarageData)
+registerAdminEvent('d-jobcreator:updateGarage', function(updatedGarageData)
     local playerSource = source
     local id = updatedGarageData.id
     local name = updatedGarageData.name
@@ -336,8 +385,8 @@ AddEventHandler('d-jobcreator:updateGarage', function(updatedGarageData)
     end)
 end)
 
-RegisterNetEvent('d-jobcreator:deleteGarage')
-AddEventHandler('d-jobcreator:deleteGarage', function(id, job)
+registerAdminEvent('d-jobcreator:deleteGarage', function(id, job)
+    local playerSource = source
     local deleteQuery = [[
         DELETE FROM d_garages WHERE id = ?
     ]]
@@ -384,8 +433,7 @@ end)
 
 
 
-RegisterServerEvent("d-jobcreator:getStashLocation")
-AddEventHandler("d-jobcreator:getStashLocation", function(job)
+registerAdminEvent("d-jobcreator:getStashLocation", function(job)
     print('Server vraca jobName kao', job)
     local src = source
     local result = MySQL.query.await("SELECT stash_location, stash_capacity, stash_slots FROM jobs WHERE `name` = ?", { job })
@@ -401,8 +449,7 @@ AddEventHandler("d-jobcreator:getStashLocation", function(job)
 end)
 
 
-RegisterServerEvent("d-jobcreator:updateStashLocation")
-AddEventHandler("d-jobcreator:updateStashLocation", function(updatedStashData)
+registerAdminEvent("d-jobcreator:updateStashLocation", function(updatedStashData)
     local jobName = updatedStashData.jobName
     local stashLocation = updatedStashData.stashLocation
     local stashCapacity = updatedStashData.stashCapacity

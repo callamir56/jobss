@@ -5,11 +5,17 @@ es_extended
 ox_lib
 ox_target
 oxmysql
+ox_inventory (only for job stashes)
 
 For suggestions or support check out our Discord!:
 
 https://discord.gg/4QXR8xCamK
 
-NOTE!:
+Installation -
 
-Create new folder, inside d-jobcreator, and name it locales. After that, move en.json inside it, and restart you script!
+1. Keep the folder name `d-jobcreator` (the UI depends on it).
+2. Import `d_garages.sql` into your ESX database.
+3. In server.cfg, after the requirements above: `ensure d-jobcreator`
+
+`/jobcreator` works for the ESX groups listed in `Config.AllowedGroups` (config.lua):
+servermanager, generalmanager, founder.

@@ -34,7 +34,7 @@ local function LoadJobStashes()
     end)
 end
 
-RegisterNetEvent('d-jobcreator:loadjobstashes', function(stashes)
+AddEventHandler('d-jobcreator:loadjobstashes', function()
     LoadJobStashes()
 end)
 

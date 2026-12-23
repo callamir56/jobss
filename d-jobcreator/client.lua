@@ -19,25 +19,11 @@ function closeJobManager()
 end
 
 
-RegisterCommand(Config.openJobCreator, function(source, args, rawCommand)
-    local playerData = ESX.GetPlayerData()
-    local allowed = false
-
-    for _, group in ipairs(Config.AllowedGroups) do
-        if playerData.group == group then
-            allowed = true
-            break
-        end
-    end
-
-    if allowed then
-        TriggerServerEvent('d-jobcreator:requestJobsList')
-        openJobManager()
-    else
-        sendNotification('error', locale('no_permissions'), 3000)
-        return false
-    end
-end, false)
+-- Sent by the server after /jobcreator, once the player's group has been checked.
+RegisterNetEvent('d-jobcreator:open', function()
+    TriggerServerEvent('d-jobcreator:requestJobsList')
+    openJobManager()
+end)
 
 RegisterNUICallback('close', function(data, cb)
     closeJobManager()
@@ -114,7 +100,7 @@ function sendNotification(type, message, duration)
             type = type,           
         })
     elseif Config.NotificationSystem == "esx" then
-        ESX.ShowNotification(message)
+        ESX.ShowNotification(message, type, duration)
     elseif Config.NotificationSystem == "custom" then
         TriggerEvent('your_custom_notify', message)
     else
@@ -217,7 +203,6 @@ RegisterNUICallback("updateStash", function(data, cb)
     local jobName = data.jobName
     print(jobName)
     TriggerServerEvent("d-jobcreator:updateStashLocation", data)
-    TriggerServerEvent('d-jobcreator:loadjobstashes')
     cb({ success = true, message = "Podaci poslati serveru." })
 end)
 
@@ -343,7 +328,8 @@ CreateThread(function()
         local sleep = 1000
         local playerPed = PlayerPedId()
         local playerCoords = GetEntityCoords(playerPed)
-        local newJob = ESX.GetPlayerData().job.name
+        local job = ESX.GetPlayerData().job -- nil until ESX has loaded the character
+        local newJob = job and job.name
         if newJob ~= playerJob then
             playerJob = newJob
         end
