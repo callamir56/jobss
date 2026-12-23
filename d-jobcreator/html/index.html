@@ -8,8 +8,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="jobmenu.css">
 </head>
-<body style="display: none;">
+<body>
+<div id="job-creator" style="display: none;">
     <div class="container" id="job-manager">
         <button id="closeBtn" class="closeBtn">Close</button>
         <div id="notification" style="display: none;">
@@ -28,7 +30,6 @@
                         <span class="plus-icon">+</span> Add Job
                     </button>
                     <div id="jobsList" class="jobs-list">
-                        <!-- js -->
                     </div>
                 </section>
 
@@ -69,6 +70,7 @@
          <button id="addrank" class="action-btn">Add rank</button>       
             <button id="editmarkers" class="action-btn">Edit markers</button>
             <button id="editstashesbutton" class="action-btn">Edit stashes</button>
+            <button id="editjobmenubutton" class="action-btn">Menu Job</button>
             <button id="deletejob" class="action-btn">Delete job</button>
     </div>
 
@@ -85,7 +87,6 @@
                     </tr>
                 </thead>
                 <tbody id="job-ranks-body">
-                    <!-- js -->
                 </tbody>
             </table>
         </div>
@@ -291,6 +292,43 @@
     </div>
 </div>
 
+<div id="editjobmenu" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="editjobmenu-title">Menu Job</h2>
+            <span id="editjobmenuclose" class="close">&times;</span>
+        </div>
+        <div class="addjob-modal-body">
+            <label class="job-menu-option"><input type="checkbox" value="gov">Gov</label>
+            <label class="job-menu-option"><input type="checkbox" value="medical">Medical</label>
+            <label class="job-menu-option"><input type="checkbox" value="mechanic">Mechanic</label>
+        </div>
+        <div class="addjob-modal-footer">
+            <button id="saveJobMenuButton" class="action-btn">Save</button>
+        </div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="job-menu" class="job-menu" hidden>
+    <div class="job-menu-header">
+        <div class="job-menu-heading">
+            <div id="job-menu-label" class="job-menu-label"></div>
+            <div id="job-menu-title" class="job-menu-title"></div>
+        </div>
+        <button id="job-menu-close" class="job-menu-close">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+        </button>
+    </div>
+    <div id="job-menu-status" class="job-menu-status">No target</div>
+    <div id="job-menu-body"></div>
+</div>
+
+    <script src="jobmenu.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

@@ -19,7 +19,6 @@ function closeJobManager()
 end
 
 
--- Sent by the server after /jobcreator, once the player's group has been checked.
 RegisterNetEvent('d-jobcreator:open', function()
     TriggerServerEvent('d-jobcreator:requestJobsList')
     openJobManager()
@@ -328,7 +327,7 @@ CreateThread(function()
         local sleep = 1000
         local playerPed = PlayerPedId()
         local playerCoords = GetEntityCoords(playerPed)
-        local job = ESX.GetPlayerData().job -- nil until ESX has loaded the character
+        local job = ESX.GetPlayerData().job
         local newJob = job and job.name
         if newJob ~= playerJob then
             playerJob = newJob
@@ -467,6 +466,10 @@ RegisterNetEvent('esx:playerLoaded', function(player, xPlayer, isNew)
         end
 end)
 
-  
+RegisterNUICallback('getJobMenu', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:getJobMenu', false, data.jobName) or false)
+end)
 
-
+RegisterNUICallback('updateJobMenu', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:updateJobMenu', false, data.jobName, data.types) or false)
+end)

@@ -1,0 +1,220 @@
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  src: url("fonts/inter-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  src: url("fonts/inter-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 800;
+  src: url("fonts/inter-800.woff2") format("woff2");
+}
+
+.job-menu {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  box-sizing: border-box;
+  width: 252px;
+  max-height: calc(100vh - 32px);
+  padding: 10px;
+  overflow-y: auto;
+  background: #1e1f24;
+  border: 1px solid #2b2c33;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: #f1f2f4;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  text-align: left;
+  user-select: none;
+}
+
+.job-menu[hidden] {
+  display: none;
+}
+
+.job-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 33px;
+  margin-bottom: 10px;
+}
+
+.job-menu-heading {
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.job-menu-label,
+.job-menu-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-menu-label {
+  color: #85878f;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.job-menu-title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+}
+
+.job-menu-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  padding: 0;
+  background: #26272c;
+  border: 1px solid #2c2d34;
+  border-radius: 6px;
+  color: #b8bcc5;
+  cursor: pointer;
+}
+
+.job-menu-close:hover {
+  background: #2e2f37;
+  color: #ffffff;
+}
+
+.job-menu-status,
+.job-menu-row {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  overflow: hidden;
+  background: #17181c;
+  border: 1px solid #222329;
+  border-radius: 5px;
+  color: #a9acb5;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-menu-status {
+  margin-bottom: 10px;
+}
+
+.job-menu-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.job-menu-row span:last-child {
+  overflow: hidden;
+  color: #f1f2f4;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.job-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.job-menu-group + .job-menu-group {
+  margin-top: 7px;
+  padding-top: 8px;
+  border-top: 1px solid #26272e;
+}
+
+.job-menu-button {
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  background: #26272e;
+  border: 1px solid #33343c;
+  border-radius: 5px;
+  color: #e9eaed;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.job-menu-button:hover {
+  background: #2f3039;
+  border-color: #41424c;
+}
+
+.job-menu-button:disabled {
+  background: #212329;
+  border-color: #24252c;
+  color: #74767d;
+  cursor: default;
+}
+
+#editjobmenu .close {
+  margin-top: -55px;
+}
+
+#editjobmenu .addjob-modal-body {
+  padding-top: 18px;
+}
+
+.job-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px;
+  background-color: #202c34;
+  border-radius: 5px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.job-menu-option:hover {
+  background-color: #273c4b;
+}
+
+.modal-content .job-menu-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #007bff;
+  cursor: pointer;
+}
+
+@media (min-height: 1300px) {
+  .job-menu {
+    zoom: 1.33;
+    max-height: calc(75vh - 32px);
+  }
+}
+
+@media (min-height: 2000px) {
+  .job-menu {
+    zoom: 2;
+    max-height: calc(50vh - 32px);
+  }
+}

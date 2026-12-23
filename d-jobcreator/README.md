@@ -5,7 +5,7 @@ es_extended
 ox_lib
 ox_target
 oxmysql
-ox_inventory (only for job stashes)
+ox_inventory
 
 For suggestions or support check out our Discord!:
 
@@ -21,3 +21,47 @@ create or alter tables, import `d_garages.sql` yourself instead.
 
 `/jobcreator` works for the ESX groups listed in `Config.AllowedGroups` (config.lua):
 servermanager, generalmanager, founder.
+
+Menu Job (F5) -
+
+In `/jobcreator`, click a job and open `Menu Job`, then tick Gov, Medical and/or Mechanic and save.
+Players with that job open the menu with F5. The change applies immediately, no restart needed.
+
+Add these items to `ox_inventory/data/items.lua` (skip the ones you already have) and restart the server:
+
+```lua
+['handcuffs'] = { label = 'Handcuffs', weight = 250, client = { image = 'WEAPON_HANDCUFFS.png' } },
+['handcuff_key'] = { label = 'Handcuff Key', weight = 20, client = { image = 'key.png' } },
+['gov_badge'] = { label = 'Badge', weight = 50, client = { image = 'card_id.png' } },
+['medikit'] = { label = 'Medikit', weight = 500 },
+['medical_bag'] = { label = 'Medical Bag', weight = 1500, client = { image = 'advancedkit.png' } },
+['fixkit'] = { label = 'Repair Kit', weight = 1500, client = { image = 'WEAPON_WRENCH.png' } },
+['sponge'] = { label = 'Sponge', weight = 100 },
+['carjack'] = { label = 'Car Jack', weight = 3000 },
+```
+
+`radio`, `lockpick` and `bandage` are already part of ox_inventory. Any item that is still missing is
+listed in the server console when the resource starts. `sponge` and `carjack` have no picture in
+ox_inventory, put `sponge.png` and `carjack.png` in `ox_inventory/web/images` if you want one.
+
+| Menu | Action | Item | Used up |
+| --- | --- | --- | --- |
+| Gov | Handcuff | handcuffs | yes, returned by Uncuff |
+| Gov | Uncuff | handcuff_key | no |
+| Gov | Search, Escort, Put in / Take Out of Vehicle, Check ID | gov_badge | no |
+| Gov | Check Plate, Impound Vehicle | radio | no |
+| Gov | Unlock Vehicle | lockpick | yes |
+| Medical | Revive | medikit | yes |
+| Medical | Heal | bandage | yes |
+| Medical | Check Patient, Escort, Put in / Take Out of Vehicle | medical_bag | no |
+| Mechanic | Repair Vehicle | fixkit | yes |
+| Mechanic | Clean Vehicle | sponge | no |
+| Mechanic | Flip Vehicle | carjack | no |
+
+Config -
+
+`Config.NotificationSystem`: djonza, ox_lib, esx or custom.
+`Config.JobMenuItems`: item for each action. `remove = true` uses it up, `false` instead of the table means no item.
+`Config.JobMenuKey`: default key. Players can change it in the FiveM key bindings.
+`Config.ReviveEvent`: client event that revives a player, if you don't use esx_ambulancejob or esx_death.
+`reloadgarages` and `reloadstashes` are console commands.

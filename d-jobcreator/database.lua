@@ -1,10 +1,9 @@
--- Creates the table and the `jobs` columns this resource needs when they are missing,
--- so d_garages.sql doesn't have to be imported by hand. Existing data is not touched.
 local jobColumns = {
-    { name = 'whitelisted', definition = 'TINYINT(1) NOT NULL DEFAULT 0' }, -- not in ESX's es_extended.sql, only in legacy.sql
+    { name = 'whitelisted', definition = 'TINYINT(1) NOT NULL DEFAULT 0' },
     { name = 'stash_location', definition = 'TEXT DEFAULT NULL' },
     { name = 'stash_capacity', definition = 'INT(11) DEFAULT 0' },
     { name = 'stash_slots', definition = 'INT(11) DEFAULT 0' },
+    { name = 'job_menu', definition = 'TEXT DEFAULT NULL' },
 }
 
 MySQL.ready(function()

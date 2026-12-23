@@ -38,7 +38,6 @@ AddEventHandler('d-jobcreator:loadjobstashes', function()
     LoadJobStashes()
 end)
 
--- Sent by database.lua once the stash columns exist.
 AddEventHandler('d-jobcreator:databaseReady', function()
     print("⌛ Waiting for data, before loading stashes...")
     SetTimeout(1000, LoadJobStashes)

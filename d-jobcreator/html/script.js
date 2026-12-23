@@ -5,7 +5,7 @@ window.addEventListener('message', function(event) {
     
     if (data.action === 'open') {
         container.classList.remove('hidden');
-        document.body.style.display = 'flex';
+        document.getElementById('job-creator').style.display = 'flex';
         setTimeout(() => {
             containerClass.style.opacity = 1;
             containerClass.style.transform = 'scale(1)';
@@ -19,7 +19,7 @@ window.addEventListener('message', function(event) {
         containerClass.style.transform = 'scale(0.8)';
         setTimeout(() => {
             container.classList.add('hidden');
-            document.body.style.display = 'none';
+            document.getElementById('job-creator').style.display = 'none';
         }, 400); 
     }
     
@@ -407,6 +407,7 @@ function EditJobModal(jobName) {
     document.getElementById("deletejob").dataset.jobName = jobName;
     document.getElementById("editmarkers").dataset.jobName = jobName;
     document.getElementById("editstashesbutton").dataset.jobName = jobName;
+    document.getElementById("editjobmenubutton").dataset.jobName = jobName;
 }
 
 function EditJobModalClose() {
@@ -454,8 +455,9 @@ function showNotification(type, message, duration) {
         notification.className = 'notification ' + type;
         notification.innerText = message;
     
-        const jobManager = document.getElementById('job-manager');
-        jobManager.appendChild(notification);
+        const isCreatorOpen = document.getElementById('job-creator').style.display !== 'none';
+        const container = isCreatorOpen ? document.getElementById('job-manager') : document.body;
+        container.appendChild(notification);
     
         let offsetTop = 20;
         const existingNotifications = document.querySelectorAll('.notification');

@@ -1,7 +1,5 @@
 lib.locale()
 
--- Checked on the server: the client copy of the group can be outdated (older ESX
--- versions don't send it after setGroup) and can be faked by a cheater.
 local function isAllowed(src)
     local xPlayer = ESX.GetPlayerFromId(src)
     if not xPlayer then
@@ -21,7 +19,6 @@ local function notifyNoPermission(src)
     TriggerClientEvent('sendNotificationClient', src, 'error', locale('no_permissions'), 3000)
 end
 
--- Net event that only runs for players in Config.AllowedGroups.
 local function registerAdminEvent(eventName, handler)
     RegisterNetEvent(eventName, function(...)
         local src = source
@@ -33,9 +30,8 @@ local function registerAdminEvent(eventName, handler)
     end)
 end
 
--- Makes ESX pick up database changes to a job without a server restart.
 local function refreshEsxJob(jobName)
-    if ESX.RefreshJob then -- newer ESX only, also updates online players with this job
+    if ESX.RefreshJob then
         ESX.RefreshJob(jobName)
     elseif ESX.RefreshJobs then
         ESX.RefreshJobs()
@@ -144,7 +140,6 @@ registerAdminEvent('d-jobcreator:addJob', function(new)
 
     if result and result[1] and result[1].count > 0 then
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_exists'), 3000)
-      --  print("ERROR: Job with the same name or label already exists!")
         return
     end
     local insertQuery = [[
@@ -158,7 +153,6 @@ registerAdminEvent('d-jobcreator:addJob', function(new)
         TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('add_job_failed'), 3000)
-     --   print("ERROR: Failed to insert new job!")
     end
 end)
 
@@ -194,7 +188,6 @@ registerAdminEvent('d-jobcreator:addJobGrade', function(update)
 
     if gradeCount > 0 then
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale("job_grade_exists"), 3000)
-     --   print("DUPLICATED:", jobName, ", grade:", grade)
         return
     end
     local insertJobGradesQuery = [[
@@ -210,11 +203,10 @@ registerAdminEvent('d-jobcreator:addJobGrade', function(update)
     end
 
     if affectedRows1 > 0 then
-        refreshEsxJob(jobName) -- a new job only becomes usable in ESX once it has a grade
+        refreshEsxJob(jobName)
         TriggerClientEvent('sendNotificationClient', playerSource, 'success', locale("job_grade_added"), 3000)
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_grade_added_failed'), 3000)
-    --    print("ERROR: Failed to add job grade.")
     end
 end)
 
@@ -226,7 +218,6 @@ registerAdminEvent('d-jobcreator:deleteJobGrade', function(jobName, grade)
     local affectedRows = MySQL.Sync.execute(deleteQuery, {jobName, grade})
     if affectedRows > 0 then
         refreshEsxJob(jobName)
-     --   TriggerClientEvent('sendNotificationClient', playerSource, 'success', locale('job_grade_deleted'), 3000)
         TriggerClientEvent('d-jobcreator:receiveJobGrades', -1, MySQL.query.await('SELECT * FROM job_grades WHERE job_name = ?', {jobName}))
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_grade_deleted_failed'), 3000)
@@ -250,7 +241,6 @@ registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
 
     if affectedRows1 < 1 then
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_grade_deleted_failed'), 3000)
- --       print("ERROR: Failed to delete job_grades for job:", jobName)
     else
     end
 
@@ -262,9 +252,9 @@ registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
 
     if affectedRows2 < 1 then
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_deleted_failed'), 3000)
-       -- print("ERROR: Failed to delete job ", jobName)
     else
         refreshEsxJob(jobName)
+        TriggerEvent('d-jobcreator:loadJobMenus')
         TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
 
     end
@@ -305,7 +295,6 @@ registerAdminEvent('garage:getGaragesForJob', function(job)
                 })
             end
         end
-  --      TriggerClientEvent('d-jobcreator:loadGarages', source, garages)
         TriggerClientEvent('d-jobcreator:receiveGarages', source, garages)
     end)
 end)
@@ -314,7 +303,6 @@ registerAdminEvent('garage:addNewGarage', function(addGarageData)
     local playerSource = source
     if not addGarageData then
         TriggerClientEvent("sendNotificationClient", playerSource, 'error', locale('no_data_received'), 3000)
-  --      print("ERROR: No data received")
         return
     end
 
@@ -438,7 +426,7 @@ registerAdminEvent("d-jobcreator:getStashLocation", function(job)
     local src = source
     local result = MySQL.query.await("SELECT stash_location, stash_capacity, stash_slots FROM jobs WHERE `name` = ?", { job })
     if result and #result > 0 then
-        local stashLocation = result[1].stash_location and json.decode(result[1].stash_location) -- NULL until a stash is set
+        local stashLocation = result[1].stash_location and json.decode(result[1].stash_location)
         local stashCapacity = tonumber(result[1].stash_capacity)
         local stashSlots = tonumber(result[1].stash_slots)
         print('Stash capacity is', stashCapacity)
@@ -469,3 +457,36 @@ registerAdminEvent("d-jobcreator:updateStashLocation", function(updatedStashData
     end)
 end)
 
+lib.callback.register('d-jobcreator:getJobMenu', function(src, jobName)
+    if not isAllowed(src) then
+        notifyNoPermission(src)
+        return false
+    end
+
+    local jobMenu = MySQL.scalar.await('SELECT job_menu FROM jobs WHERE name = ?', { jobName })
+    return jobMenu and json.decode(jobMenu) or {}
+end)
+
+lib.callback.register('d-jobcreator:updateJobMenu', function(src, jobName, types)
+    if not isAllowed(src) then
+        notifyNoPermission(src)
+        return false
+    end
+
+    local selected = {}
+    for _, menu in ipairs(JobMenu.types) do
+        if type(types) == 'table' and lib.table.contains(types, menu.id) then
+            selected[#selected + 1] = menu.id
+        end
+    end
+
+    if not MySQL.scalar.await('SELECT 1 FROM jobs WHERE name = ?', { jobName }) then
+        TriggerClientEvent('sendNotificationClient', src, 'error', locale('no_job_found'), 3000)
+        return false
+    end
+
+    MySQL.update.await('UPDATE jobs SET job_menu = ? WHERE name = ?', { json.encode(selected), jobName })
+    TriggerEvent('d-jobcreator:loadJobMenus')
+    TriggerClientEvent('sendNotificationClient', src, 'success', locale('job_menu_updated'), 3000)
+    return true
+end)
