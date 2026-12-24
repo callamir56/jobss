@@ -473,3 +473,17 @@ end)
 RegisterNUICallback('updateJobMenu', function(data, cb)
     cb(lib.callback.await('d-jobcreator:updateJobMenu', false, data.jobName, data.types) or false)
 end)
+
+RegisterNUICallback('getJobSettings', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:settings:get', false, data.jobName, data.section) or false)
+end)
+
+RegisterNUICallback('saveJobSettings', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:settings:save', false, data.jobName, data.section, data.data) or false)
+end)
+
+RegisterNUICallback('getPositionAndHeading', function(_, cb)
+    local ped = PlayerPedId()
+    local coords = GetEntityCoords(ped)
+    cb({ x = coords.x, y = coords.y, z = coords.z, heading = GetEntityHeading(ped) })
+end)

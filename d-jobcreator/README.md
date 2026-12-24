@@ -82,6 +82,33 @@ Members of the job see a blue marker there and open it with ox_target. Changes a
   "Last seen" needs the `last_seen` column that newer ESX versions have in `users`.
 - The logo in `/jobcreator` and in these windows is `html/logo.png`. Replace the file to change it.
 
+Job blips and duty -
+
+In `/jobcreator`, click a job. Everything below is per job, is saved in the database and applies immediately.
+Blips are off until you turn them on in `Blip Settings`. OneSync must be on.
+
+- General Settings: job label and whitelist.
+- Blip Settings: turn blips on, pick the type and the color. The type decides which jobs the members see:
+
+| Type | Color | Also sees |
+| --- | --- | --- |
+| MechanicBlip | yellow | - |
+| PoliceBlip | blue | Mechanic, Ambulance, Taxi, Army, Government |
+| AmbulanceBlip | red | - |
+| TaxiBlip | orange | - |
+| ArmyBlip | brown | Ambulance, Taxi, Mechanic, Government, Police |
+| GovernmentBlip | green | Ambulance, Taxi, Mechanic, Police, Army |
+| FBIBlip | black | every other job |
+| Custom | white | - |
+
+- Blip Permissions: tick the jobs that may see the members of this job. This overrides the table above.
+  Members of the same job always see each other, and nobody gets a blip of themselves.
+- Duty Settings: turn duty on, choose the status of a new member, and choose if Off Duty members still see
+  the blips of others. Off Duty members are never shown to anyone. Without duty, all members are shown.
+- Duty Locations: add as many as you need, as Vector3 or Vector4, or stand on the spot and press
+  `Set Current Position`. Members press E inside the radius to go On or Off Duty. The status is kept after a
+  reconnect or restart, and is also set in ESX (`job.onDuty`) if your ESX version has it.
+
 Config -
 
 `Config.NotificationSystem`: djonza, ox_lib, esx or custom.

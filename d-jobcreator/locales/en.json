@@ -87,5 +87,17 @@
     "boss_deposited": "You deposited $%s",
     "boss_withdrawn": "You withdrew $%s",
     "boss_outfit_saved": "Outfit has been saved for this rank",
-    "boss_outfit_cleared": "Outfits of this rank have been removed"
+    "boss_outfit_cleared": "Outfits of this rank have been removed",
+    "settings_saved": "Settings have been saved",
+    "settings_invalid_label": "The label must have 1 to 50 characters",
+    "settings_invalid_value": "One of the values is not valid",
+    "duty_location_limit": "A job can have up to %s duty locations",
+    "duty_prompt": "[E] %s  \n%s",
+    "duty_on": "On Duty",
+    "duty_off": "Off Duty",
+    "duty_now_on": "You are now On Duty",
+    "duty_now_off": "You are now Off Duty",
+    "duty_unavailable": "Duty is not enabled for your job",
+    "duty_too_far": "You are not at a duty location",
+    "duty_wait": "Wait a moment before you change your status again"
   }

@@ -5,6 +5,8 @@ local jobColumns = {
     { name = 'stash_slots', definition = 'INT(11) DEFAULT 0' },
     { name = 'job_menu', definition = 'TEXT DEFAULT NULL' },
     { name = 'job_points', definition = 'TEXT DEFAULT NULL' },
+    { name = 'job_blip', definition = 'TEXT DEFAULT NULL' },
+    { name = 'job_duty', definition = 'TEXT DEFAULT NULL' },
 }
 
 MySQL.ready(function()
@@ -29,6 +31,15 @@ MySQL.ready(function()
             `gender` varchar(6) NOT NULL,
             `outfit` text NOT NULL,
             PRIMARY KEY (`job`, `grade`, `gender`)
+        ) ENGINE=InnoDB
+    ]])
+
+    MySQL.query.await([[
+        CREATE TABLE IF NOT EXISTS `d_duty` (
+            `identifier` varchar(100) NOT NULL,
+            `job` varchar(50) NOT NULL,
+            `on_duty` tinyint(1) NOT NULL,
+            PRIMARY KEY (`identifier`)
         ) ENGINE=InnoDB
     ]])
 

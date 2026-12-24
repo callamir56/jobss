@@ -40,12 +40,13 @@ function registerAdminCallback(callbackName, handler)
     end)
 end
 
-local function refreshEsxJob(jobName)
+function refreshEsxJob(jobName)
     if ESX.RefreshJob then
         ESX.RefreshJob(jobName)
     elseif ESX.RefreshJobs then
         ESX.RefreshJobs()
     end
+    TriggerEvent('d-jobcreator:jobChanged', jobName)
 end
 
 RegisterCommand(Config.openJobCreator, function(source)
@@ -159,8 +160,9 @@ registerAdminEvent('d-jobcreator:addJob', function(new)
 
     if affectedRows > 0 then
         print(source, playerSource)
+        TriggerEvent('d-jobcreator:jobChanged', jobName)
         TriggerClientEvent('sendNotificationClient', playerSource, 'success', 'Job added successfully', 3000)
-        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
+        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT name FROM jobs'))
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('add_job_failed'), 3000)
     end
@@ -267,7 +269,7 @@ registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
         refreshEsxJob(jobName)
         TriggerEvent('d-jobcreator:loadJobMenus')
         TriggerEvent('d-jobcreator:jobDeleted', jobName)
-        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
+        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT name FROM jobs'))
 
     end
     local deleteJobQuery = [[
@@ -280,7 +282,7 @@ registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
         TriggerClientEvent("sendNotificationClient", playerSource, 'error', locale("job_deleted_garages_failed"), 3000)
     else
         TriggerClientEvent("sendNotificationClient", playerSource, 'success', locale('job_deleted'), 3000)
-        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
+        TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT name FROM jobs'))
 
     end
 end)

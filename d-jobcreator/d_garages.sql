@@ -18,9 +18,18 @@ CREATE TABLE IF NOT EXISTS `d_outfits` (
   PRIMARY KEY (`job`, `grade`, `gender`)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS `d_duty` (
+  `identifier` varchar(100) NOT NULL,
+  `job` varchar(50) NOT NULL,
+  `on_duty` tinyint(1) NOT NULL,
+  PRIMARY KEY (`identifier`)
+) ENGINE=InnoDB;
+
 ALTER TABLE jobs
 ADD COLUMN `stash_location` TEXT DEFAULT NULL,
 ADD COLUMN `stash_capacity` INT(11) DEFAULT 0,
 ADD COLUMN `stash_slots` INT(11) DEFAULT 0,
 ADD COLUMN `job_menu` TEXT DEFAULT NULL,
-ADD COLUMN `job_points` TEXT DEFAULT NULL;
+ADD COLUMN `job_points` TEXT DEFAULT NULL,
+ADD COLUMN `job_blip` TEXT DEFAULT NULL,
+ADD COLUMN `job_duty` TEXT DEFAULT NULL;

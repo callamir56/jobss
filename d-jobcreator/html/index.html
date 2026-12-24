@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="jobwindow.css">
     <link rel="stylesheet" href="jobmenu.css">
+    <link rel="stylesheet" href="jobsettings.css">
 </head>
 <body>
 <div id="job-creator" style="display: none;">
@@ -79,6 +80,13 @@
             <button class="action-btn" data-job-point="boss">Boss menu</button>
             <button class="action-btn" data-job-point="clothing">Clothing</button>
             <button class="action-btn" data-job-point="shop">Shop</button>
+    </div>
+      <div class="button-container">
+            <button class="action-btn" data-job-section="general">General Settings</button>
+            <button class="action-btn" data-job-section="blip">Blip Settings</button>
+            <button class="action-btn" data-job-section="permissions">Blip Permissions</button>
+            <button class="action-btn" data-job-section="duty">Duty Settings</button>
+            <button class="action-btn" data-job-section="locations">Duty Locations</button>
     </div>
 
       <div id="job-ranks-container">
@@ -346,6 +354,31 @@
     </div>
 </div>
 
+<div id="editjobsettings" class="modal job-settings">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="editjobsettings-title"></h2>
+            <span id="editjobsettingsclose" class="close">&times;</span>
+        </div>
+        <div id="editjobsettings-body" class="addjob-modal-body"></div>
+        <div id="editjobsettings-footer" class="addjob-modal-footer"></div>
+    </div>
+</div>
+
+<div id="editdutylocation" class="modal job-settings">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="editdutylocation-title"></h2>
+            <span id="editdutylocationclose" class="close">&times;</span>
+        </div>
+        <div id="editdutylocation-body" class="addjob-modal-body"></div>
+        <div class="addjob-modal-footer">
+            <button id="dutypositionbutton" class="action-btn">Set Current Position</button>
+            <button id="savedutylocationbutton" class="action-btn">Save</button>
+        </div>
+    </div>
+</div>
+
             </div>
         </div>
     </div>
@@ -422,6 +455,7 @@
     <script src="jobwindow.js"></script>
     <script src="jobmenu.js"></script>
     <script src="jobpoints.js"></script>
+    <script src="jobsettings.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
