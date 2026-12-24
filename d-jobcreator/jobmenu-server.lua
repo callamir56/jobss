@@ -10,7 +10,7 @@ local revivedAt = {}
 
 local function loadJobMenus()
     local loaded = {}
-    local rows = MySQL.query.await('SELECT name, job_menu FROM jobs WHERE job_menu IS NOT NULL')
+    local rows = readJobData('SELECT name, job_menu FROM jobs WHERE job_menu IS NOT NULL')
 
     for _, row in ipairs(rows) do
         local enabled = {}
@@ -26,6 +26,11 @@ local function loadJobMenus()
 end
 
 AddEventHandler('d-jobcreator:loadJobMenus', loadJobMenus)
+
+AddEventHandler('d-jobcreator:jobRenamed', function(oldName, newName)
+    jobMenus[oldName], jobMenus[newName] = nil, jobMenus[oldName]
+    loadJobMenus()
+end)
 
 AddEventHandler('d-jobcreator:databaseReady', function()
     loadJobMenus()

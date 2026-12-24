@@ -109,6 +109,25 @@ Blips are off until you turn them on in `Blip Settings`. OneSync must be on.
   `Set Current Position`. Members press E inside the radius to go On or Off Duty. The status is kept after a
   reconnect or restart, and is also set in ESX (`job.onDuty`) if your ESX version has it.
 
+Renaming jobs -
+
+In `/jobcreator`, open `Job Management` and press `Rename Job`, or click a job and press `Rename Job` there.
+`Edit Job Label` changes the name players see, `Edit Job Identifier` the internal name (`mechanic`).
+`Save Changes` checks everything and shows what will change, nothing is written before `Confirm Changes`.
+Take a database backup before you rename a job for the first time.
+
+- Updated in one transaction: `jobs`, `job_grades`, `users`, garages, outfits, duty, blip permissions,
+  `owned_vehicles`, the `society_<job>` account, inventory and datastore, bills, money washing, and the
+  ox_inventory stashes `stash_<job>` and `society_<job>`. If a query fails, nothing changes.
+- Job columns in the tables of other scripts are updated too. Restart the server once when the result says so.
+- Online members get the new name at once and keep their rank and duty status.
+- The identifier can have lowercase letters, numbers and `_`, up to 20 characters. A name that another job
+  or other saved data already uses is refused. ESX needs `unemployed`, only its label can change.
+- Files of other resources are never changed. The confirm window and the server console list the lines that
+  contain the old identifier, so you can edit them.
+- ESX 1.16 and newer adds its default jobs again on every start. If you rename `police`, an empty `police`
+  job comes back while `esx_policejob` runs. The window tells you when this applies.
+
 Config -
 
 `Config.NotificationSystem`: djonza, ox_lib, esx or custom.

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="jobwindow.css">
     <link rel="stylesheet" href="jobmenu.css">
     <link rel="stylesheet" href="jobsettings.css">
+    <link rel="stylesheet" href="jobrename.css">
 </head>
 <body>
 <div id="job-creator" style="display: none;">
@@ -32,8 +33,18 @@
                     <button class="add-job-btn" onclick="openAddJobModal()"> 
                         <span class="plus-icon">+</span> Add Job
                     </button>
+                    <button id="openjobmanagement" class="add-job-btn left">Job Management</button>
                     <div id="jobsList" class="jobs-list">
                     </div>
+                </section>
+
+                <section id="job-management" class="job-settings">
+                    <div class="search-container">
+                        <input type="text" id="jobManagementSearch" placeholder="Search job by label or identifier">
+                    </div>
+                    <button id="closejobmanagement" class="add-job-btn left">Back</button>
+                    <h2>Job Management</h2>
+                    <div id="job-management-list"></div>
                 </section>
 
                   <div id="jobModal" class="modal">
@@ -74,6 +85,7 @@
             <button id="editmarkers" class="action-btn">Edit markers</button>
             <button id="editstashesbutton" class="action-btn">Edit stashes</button>
             <button id="editjobmenubutton" class="action-btn">Menu Job</button>
+            <button id="renamejobbutton" class="action-btn">Rename Job</button>
             <button id="deletejob" class="action-btn">Delete job</button>
     </div>
       <div class="button-container">
@@ -365,6 +377,17 @@
     </div>
 </div>
 
+<div id="renamejob" class="modal job-settings">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="renamejob-title"></h2>
+            <span id="renamejobclose" class="close">&times;</span>
+        </div>
+        <div id="renamejob-body" class="addjob-modal-body"></div>
+        <div id="renamejob-footer" class="addjob-modal-footer"></div>
+    </div>
+</div>
+
 <div id="editdutylocation" class="modal job-settings">
     <div class="modal-content">
         <div class="modal-header">
@@ -456,6 +479,7 @@
     <script src="jobmenu.js"></script>
     <script src="jobpoints.js"></script>
     <script src="jobsettings.js"></script>
+    <script src="jobrename.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

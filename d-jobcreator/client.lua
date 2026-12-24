@@ -487,3 +487,24 @@ RegisterNUICallback('getPositionAndHeading', function(_, cb)
     local coords = GetEntityCoords(ped)
     cb({ x = coords.x, y = coords.y, z = coords.z, heading = GetEntityHeading(ped) })
 end)
+
+RegisterNUICallback('getJobManagement', function(_, cb)
+    cb(lib.callback.await('d-jobcreator:rename:list', false) or false)
+end)
+
+RegisterNUICallback('checkJobRename', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:rename:check', false, data.jobName, data) or false)
+end)
+
+RegisterNUICallback('applyJobRename', function(data, cb)
+    cb(lib.callback.await('d-jobcreator:rename:apply', false, data.jobName, data) or false)
+end)
+
+RegisterNetEvent('d-jobcreator:jobRenamed', function(oldName, newName)
+    for _, garage in pairs(garages) do
+        if garage.job == oldName then
+            garage.job = newName
+        end
+    end
+    SendNUIMessage({ type = 'jobRenamed', oldName = oldName, newName = newName })
+end)

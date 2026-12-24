@@ -25,6 +25,8 @@ local function exclusive(callback, ...)
     return table.unpack(results, 2, results.n)
 end
 
+JobSettings.exclusive = exclusive
+
 local function toNumber(value, min, max, decimals)
     value = tonumber(value)
     if not value or value ~= value or value < min or value > max then
@@ -42,6 +44,8 @@ local function toText(value, maxLength)
     local length = utf8.len(value)
     return length and length > 0 and length <= maxLength and value or nil
 end
+
+JobSettings.toText = toText
 
 local function toColor(value)
     return type(value) == 'string' and value:match('^#%x%x%x%x%x%x$') and value:lower() or nil
@@ -120,6 +124,25 @@ AddEventHandler('d-jobcreator:jobDeleted', function(jobName)
         end
     end)
 end)
+
+function JobSettings.rename(oldName, newName, label)
+    local jobs = JobSettings.jobs
+    local job = jobs[oldName]
+    if not job then
+        return
+    end
+
+    jobs[oldName] = nil
+    jobs[newName] = job
+    job.name, job.label = newName, label
+
+    if oldName ~= newName then
+        for _, other in pairs(jobs) do
+            local viewers = other.blip.viewers
+            viewers[newName], viewers[oldName] = viewers[oldName], nil
+        end
+    end
+end
 
 local function seesByType(viewer, target)
     local blipType = viewer.blip.enabled and JobBlips.getType(viewer.blip.type)

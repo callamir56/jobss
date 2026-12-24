@@ -71,6 +71,20 @@ local function forgetJob(jobName)
     MySQL.update.await('DELETE FROM d_duty WHERE job = ?', { jobName })
 end
 
+function JobDuty.rename(oldName, newName)
+    for _, row in pairs(savedDuty) do
+        if row.job == oldName then
+            row.job = newName
+        end
+    end
+    for _, player in pairs(players) do
+        if player.job == oldName then
+            player.job = newName
+        end
+    end
+    JobBlips.update()
+end
+
 local function readPlayer(player, xPlayer)
     player.name = xPlayer.getName()
     player.job = xPlayer.job.name
@@ -157,6 +171,7 @@ end)
 AddEventHandler('d-jobcreator:jobDeleted', forgetJob)
 
 AddEventHandler('esx:playerLoaded', function(playerId)
+    moveLoadedPlayer(playerId)
     local xPlayer = isStarted and ESX.GetPlayerFromId(playerId)
     if xPlayer then
         addPlayer(xPlayer)

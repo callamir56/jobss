@@ -99,5 +99,22 @@
     "duty_now_off": "You are now Off Duty",
     "duty_unavailable": "Duty is not enabled for your job",
     "duty_too_far": "You are not at a duty location",
-    "duty_wait": "Wait a moment before you change your status again"
+    "duty_wait": "Wait a moment before you change your status again",
+    "rename_done": "The job is now %s",
+    "rename_unchanged": "Nothing has been changed",
+    "rename_invalid_label": "The label must have 1 to %s characters and can't contain < or >",
+    "rename_label_exists": "Another job already has this label",
+    "rename_label_charset": "The jobs table only stores Latin letters, so this label can't be saved",
+    "rename_invalid_name": "Use lowercase letters, numbers and _ only. Start with a letter and use at least 2 characters",
+    "rename_name_too_long": "The identifier can have up to %s characters",
+    "rename_name_exists": "A job with the identifier '%s' already exists",
+    "rename_name_in_use": "Other data still uses '%s', and it would get mixed with this job: %s",
+    "rename_reserved": "ESX needs the job '%s', so this identifier can't be used or changed",
+    "rename_foreign_key": "The database does not allow this change because of these keys: %s",
+    "rename_esx_version": "This ESX version can't reload jobs without a restart",
+    "rename_check_failed": "The database could not be checked. Nothing has been changed, see the server console",
+    "rename_not_confirmed": "Check the changes again before you confirm them",
+    "rename_not_saved": "The society data or the stash could not be saved first. Nothing has been changed",
+    "rename_failed": "The database refused the change. Nothing has been changed, see the server console",
+    "rename_busy": "Another change is still running. Try again in a moment"
   }

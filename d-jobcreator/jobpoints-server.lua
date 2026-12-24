@@ -25,7 +25,7 @@ end
 
 local function loadJobPoints()
     local loaded = {}
-    local rows = MySQL.query.await('SELECT name, job_points FROM jobs WHERE job_points IS NOT NULL')
+    local rows = readJobData('SELECT name, job_points FROM jobs WHERE job_points IS NOT NULL')
 
     for _, row in ipairs(rows) do
         loaded[row.name] = json.decode(row.job_points) or {}
@@ -51,6 +51,11 @@ end)
 
 AddEventHandler('d-jobcreator:jobDeleted', function(jobName)
     MySQL.update.await('DELETE FROM d_outfits WHERE job = ?', { jobName })
+    loadJobPoints()
+end)
+
+AddEventHandler('d-jobcreator:jobRenamed', function(oldName, newName)
+    jobPoints[oldName], jobPoints[newName] = nil, jobPoints[oldName]
     loadJobPoints()
 end)
 

@@ -347,6 +347,13 @@
         }, { once: true });
     };
 
+    window.addEventListener('message', ({ data }) => {
+        if (data.type === 'jobRenamed' && editor && editor.jobName === data.oldName) {
+            editor.jobName = data.newName;
+            document.getElementById('editjobpoint-title').textContent = `${TITLES[editor.kind]}: ${editor.jobName}`;
+        }
+    });
+
     document.getElementById('saveJobPointButton').addEventListener('click', () => {
         const point = parseLocation(locationInput.value);
         if (!point) {

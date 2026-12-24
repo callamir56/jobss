@@ -397,6 +397,12 @@
     document.querySelectorAll('[data-job-section]').forEach(node => {
         node.addEventListener('click', () => openSection(node.dataset.jobSection));
     });
+    window.addEventListener('message', ({ data }) => {
+        if (data.type === 'jobRenamed' && jobName === data.oldName) {
+            jobName = data.newName;
+            title.textContent = `${sections[sectionId].title}: ${jobName}`;
+        }
+    });
     document.getElementById('editjobsettingsclose').addEventListener('click', () => closeModal(modal));
     document.getElementById('editdutylocationclose').addEventListener('click', () => closeModal(locationModal));
 })();

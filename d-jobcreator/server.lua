@@ -19,24 +19,86 @@ local function notifyNoPermission(src)
     TriggerClientEvent('sendNotificationClient', src, 'error', locale('no_permissions'), 3000)
 end
 
+local LOCK_TIMEOUT = 10000
+
+local isJobDataLocked = false
+local jobDataVersion = 0
+local runningHandlers = 0
+
+local function unpackResult(results)
+    if not results[1] then
+        error(results[2], 0)
+    end
+    return table.unpack(results, 2, results.n)
+end
+
+local function runHandler(handler, ...)
+    runningHandlers = runningHandlers + 1
+    local results = table.pack(pcall(handler, ...))
+    runningHandlers = runningHandlers - 1
+    return unpackResult(results)
+end
+
+local function waitForJobData()
+    while isJobDataLocked do
+        Wait(0)
+    end
+end
+
+function readJobData(...)
+    while true do
+        waitForJobData()
+        local version = jobDataVersion
+        local rows = MySQL.query.await(...)
+        if version == jobDataVersion then
+            return rows
+        end
+    end
+end
+
+function lockJobData(callback)
+    waitForJobData()
+    isJobDataLocked = true
+    jobDataVersion = jobDataVersion + 1
+
+    local startedAt = GetGameTimer()
+    while runningHandlers > 0 do
+        if GetGameTimer() - startedAt > LOCK_TIMEOUT then
+            isJobDataLocked = false
+            return
+        end
+        Wait(0)
+    end
+
+    local results = table.pack(pcall(callback))
+    isJobDataLocked = false
+    return unpackResult(results)
+end
+
 local function registerAdminEvent(eventName, handler)
     RegisterNetEvent(eventName, function(...)
         local src = source
         if isAllowed(src) then
-            handler(...)
+            waitForJobData()
+            source = src
+            runHandler(handler, ...)
         else
             notifyNoPermission(src)
         end
     end)
 end
 
-function registerAdminCallback(callbackName, handler)
+function registerAdminCallback(callbackName, handler, isLocking)
     lib.callback.register(callbackName, function(src, ...)
-        if isAllowed(src) then
+        if not isAllowed(src) then
+            notifyNoPermission(src)
+            return false
+        end
+        if isLocking then
             return handler(src, ...)
         end
-        notifyNoPermission(src)
-        return false
+        waitForJobData()
+        return runHandler(handler, src, ...)
     end)
 end
 
@@ -404,12 +466,11 @@ end)
 RegisterServerEvent('reloadgarages')
 AddEventHandler('reloadgarages', function()
     local src = source
-    MySQL.Async.fetchAll("SELECT job, location, name, id FROM d_garages", {}, function(results)
-        if not results or #results == 0 then
-            return
-        end
-        TriggerClientEvent("d-jobcreator:loadGarages", src, results)
-    end)
+    local results = readJobData("SELECT job, location, name, id FROM d_garages")
+    if not results or #results == 0 then
+        return
+    end
+    TriggerClientEvent("d-jobcreator:loadGarages", src, results)
 end)
 
 RegisterNetEvent("d-jobcreator:getVehiclesForJob")

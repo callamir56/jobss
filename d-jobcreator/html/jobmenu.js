@@ -168,5 +168,11 @@
         }
     });
 
+    window.addEventListener('message', ({ data }) => {
+        if (data.type === 'jobRenamed' && jobName === data.oldName) {
+            jobName = data.newName;
+            document.getElementById('editjobmenu-title').textContent = `Menu Job: ${jobName}`;
+        }
+    });
     document.getElementById('editjobmenuclose').addEventListener('click', () => closeModal(modal));
 })();
