@@ -1,12 +1,14 @@
 (() => {
     const { post, element, button, confirmButton, table, render, show, hide, isOpen, openModal, closeModal } = JobUI;
 
+    const user = document.getElementById('job-window-user');
     const money = value => `$${Number(value).toLocaleString('en-US')}`;
 
     let data = null;
     let pending = false;
     let bossTab = 'employees';
     let shopSearch = '';
+    let memberSearch = '';
 
     const request = async (name, payload) => {
         if (pending) {
@@ -28,35 +30,84 @@
 
     const empty = text => element('div', { className: 'job-window-status', textContent: text });
 
-    const gradeLabel = grade => {
-        const found = data.grades.find(entry => entry.grade === grade);
-        return found ? found.label : String(grade);
+    const findGrade = grade => data.grades.find(entry => entry.grade === grade) || { label: String(grade), salary: 0 };
+
+    const cards = entries => element('div', { className: 'jobs-list job-window-summary' }, ...entries.map(([label, value]) =>
+        element('div', { className: 'job-item' }, element('span', { textContent: label }), element('span', { textContent: value }))
+    ));
+
+    const searchBox = (placeholder, value, entries, onChange) => {
+        const filter = () => entries.forEach(({ node, text }) => {
+            node.style.display = text.toLowerCase().includes(input.value.trim().toLowerCase()) ? '' : 'none';
+        });
+        const input = element('input', {
+            type: 'text',
+            placeholder,
+            value,
+            oninput: () => {
+                onChange(input.value);
+                filter();
+            }
+        });
+        filter();
+        return element('div', { className: 'job-window-search' }, input);
+    };
+
+    const timeAgo = seconds => {
+        const units = [['day', 86400], ['hour', 3600], ['minute', 60]];
+        const [unit, size] = units.find(([, length]) => seconds >= length) || [];
+        if (!unit) {
+            return 'just now';
+        }
+        const count = Math.floor(seconds / size);
+        return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+    };
+
+    const memberName = member => {
+        const node = element('span', { textContent: member.name });
+        return member.identifier === data.identifier ? [node, element('span', { className: 'member-note', textContent: 'You' })] : node;
+    };
+
+    const memberStatus = member => {
+        const note = member.online ? `ID ${member.id}` : member.lastSeen !== undefined && `Last seen ${timeAgo(member.lastSeen)}`;
+        const status = element('span', {
+            className: `member-status${member.online ? ' online' : ''}`,
+            textContent: member.online ? 'Online' : 'Offline'
+        });
+        return note ? [status, element('span', { className: 'member-note', textContent: note })] : status;
+    };
+
+    const memberRow = member => {
+        const { label, salary } = findGrade(member.grade);
+        if (member.identifier === data.identifier || member.grade >= data.grade) {
+            return [memberName(member), label, money(salary), memberStatus(member), '-'];
+        }
+
+        const grades = data.grades.filter(grade => grade.grade <= data.grade);
+        const select = element('select', {}, ...grades.map(grade => element('option', { value: grade.grade, textContent: grade.label })));
+        select.value = member.grade;
+        select.onchange = () => boss('setGrade', member.identifier, Number(select.value));
+        return [memberName(member), select, money(salary), memberStatus(member), confirmButton('Fire', () => boss('fire', member.identifier))];
     };
 
     const bossTabs = {
         employees: {
             label: 'Employees',
-            render: () => table(['Name', 'Rank', 'Status', 'Action'], data.members.map(member => {
-                const locked = member.identifier === data.identifier || member.grade >= data.grade;
-                const status = member.online ? 'Online' : 'Offline';
-                if (locked) {
-                    return [member.name, gradeLabel(member.grade), status, '-'];
-                }
-
-                const grades = data.grades.filter(grade => grade.grade <= data.grade);
-                const select = element('select', {}, ...grades.map(grade => element('option', { value: grade.grade, textContent: grade.label })));
-                select.value = member.grade;
-                select.onchange = () => boss('setGrade', member.identifier, Number(select.value));
-                return [member.name, select, status, confirmButton('Fire', () => boss('fire', member.identifier))];
-            }))
+            render: () => {
+                const list = table(['Name', 'Rank', 'Salary', 'Status', 'Action'], data.members.map(memberRow));
+                const entries = [...list.querySelectorAll('tbody tr')].map((node, index) => ({ node, text: data.members[index].name }));
+                return [searchBox('Search employee by name', memberSearch, entries, value => {
+                    memberSearch = value;
+                }), list];
+            }
         },
         hire: {
             label: 'Hire',
             render: () => {
                 const refresh = element('div', { className: 'button-container' }, button('Refresh', () => boss('refresh')));
                 const list = data.candidates.length
-                    ? table(['ID', 'Name', 'Action'], data.candidates.map(player => [
-                        String(player.id), player.name, button('Hire', () => boss('hire', player.id))
+                    ? table(['ID', 'Name', 'Current job', 'Distance', 'Action'], data.candidates.map(player => [
+                        String(player.id), player.name, player.job, `${player.distance} m`, button('Hire', () => boss('hire', player.id))
                     ]))
                     : empty('No one nearby to hire');
                 return [refresh, list];
@@ -93,6 +144,13 @@
                     )
                 );
             }
+        },
+        ranks: {
+            label: 'Ranks',
+            render: () => table(['Grade', 'Rank', 'Salary', 'Employees', 'Online'], data.grades.map(grade => {
+                const members = data.members.filter(member => member.grade === grade.grade);
+                return [String(grade.grade), grade.label, money(grade.salary), String(members.length), String(members.filter(member => member.online).length)];
+            }))
         }
     };
 
@@ -107,7 +165,17 @@
             renderBoss();
         }, id === bossTab ? 'active' : '')));
 
-        render(`${data.label}: Boss Menu`, navigation, ...[bossTabs[bossTab].render()].flat());
+        const summary = [
+            ['Employees', data.members.length],
+            ['Online', data.members.filter(member => member.online).length],
+            ['Ranks', data.grades.length]
+        ];
+        if (data.balance !== false) {
+            summary.push(['Society', money(data.balance)]);
+        }
+
+        user.replaceChildren(data.name, element('span', { textContent: data.gradeLabel }));
+        render(`${data.label}: Boss Menu`, cards(summary), navigation, ...[bossTabs[bossTab].render()].flat());
     };
 
     const renderClothing = () => {
@@ -141,30 +209,16 @@
                     button('Bank', () => buy('bank'))
                 )
             );
-            node.dataset.search = item.label.toLowerCase();
-            return node;
-        });
-
-        const filter = () => items.forEach(node => {
-            node.style.display = node.dataset.search.includes(shopSearch.toLowerCase()) ? '' : 'none';
-        });
-
-        const search = element('input', {
-            type: 'text',
-            placeholder: 'Search item by name',
-            value: shopSearch,
-            oninput: () => {
-                shopSearch = search.value;
-                filter();
-            }
+            return { node, text: item.label };
         });
 
         render(`${data.label}: Shop`,
             empty(`Cash: ${money(data.money)}  ·  Bank: ${money(data.bank)}`),
-            element('div', { className: 'job-window-search' }, search),
-            element('div', { className: 'jobs-list' }, ...items)
+            searchBox('Search item by name', shopSearch, items, value => {
+                shopSearch = value;
+            }),
+            element('div', { className: 'jobs-list' }, ...items.map(item => item.node))
         );
-        filter();
     };
 
     const views = { boss: renderBoss, clothing: renderClothing, shop: renderShop };
@@ -177,6 +231,8 @@
             pending = false;
             bossTab = 'employees';
             shopSearch = '';
+            memberSearch = '';
+            user.replaceChildren();
             document.getElementById('job-window-body').replaceChildren();
             views[activeKind]();
             show({ name: 'jobPoint', closeEvent: 'jobPointClose' });

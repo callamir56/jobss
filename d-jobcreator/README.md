@@ -78,6 +78,9 @@ Members of the job see a blue marker there and open it with ox_target. Changes a
   with cash or bank, the money leaves the game.
 - The Money tab uses the `society_<job>` account of esx_addonaccount and creates it when missing.
   Without esx_addonaccount the tab is hidden.
+- The boss menu also shows the number of employees, who is online, salaries and the society balance.
+  "Last seen" needs the `last_seen` column that newer ESX versions have in `users`.
+- The logo in `/jobcreator` and in these windows is `html/logo.png`. Replace the file to change it.
 
 Config -
 

@@ -28,6 +28,7 @@ files {
     'html/jobmenu.js',
     'html/fonts/*.woff2',
     'html/jobpoints.js',
+    'html/logo.png',
     'locales/*.json'
 }
 

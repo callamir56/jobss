@@ -17,6 +17,27 @@
   justify-content: flex-start;
 }
 
+.server-logo {
+  position: absolute;
+  top: 5px;
+  left: 20px;
+  height: 58px;
+  pointer-events: none;
+}
+
+#job-window-user {
+  position: absolute;
+  top: 18px;
+  left: 118px;
+  line-height: 1.35;
+}
+
+#job-window-user span {
+  display: block;
+  font-size: 0.85em;
+  opacity: 0.6;
+}
+
 #job-window .closeBtn {
   align-self: flex-start;
   flex: none;
@@ -89,6 +110,51 @@ button.job-item {
 
 .job-window-panel .job-item:hover {
   transform: scale(1.03);
+}
+
+.job-window-panel .job-window-summary {
+  flex-wrap: nowrap;
+}
+
+.job-window-panel .job-window-summary .job-item {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.job-window-panel .job-window-summary .job-item:hover {
+  background: #111b22;
+  transform: none;
+  box-shadow: none;
+}
+
+.job-window-summary .job-item span:first-child {
+  opacity: 0.6;
+}
+
+.job-window-summary .job-item span:last-child {
+  font-weight: bold;
+}
+
+.member-note {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.85em;
+  opacity: 0.6;
+}
+
+.member-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background-color: #726d6d;
+}
+
+.member-status.online::before {
+  background-color: #4caf50;
 }
 
 .job-window-status {

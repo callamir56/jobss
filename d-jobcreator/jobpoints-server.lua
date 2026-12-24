@@ -10,6 +10,7 @@ local MAX_AMOUNT = 1000000000
 
 local jobPoints = {}
 local hasIdentity = false
+local hasLastSeen = false
 
 local function notify(src, kind, key, ...)
     TriggerClientEvent('sendNotificationClient', src, kind, locale(key, ...), 3000)
@@ -35,10 +36,16 @@ local function loadJobPoints()
 end
 
 AddEventHandler('d-jobcreator:databaseReady', function()
-    hasIdentity = MySQL.scalar.await([[
-        SELECT COUNT(*) FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME IN ('firstname', 'lastname')
-    ]]) == 2
+    local columns = {}
+    for _, row in ipairs(MySQL.query.await([[
+        SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+    ]])) do
+        columns[row.name] = true
+    end
+
+    hasIdentity = columns.firstname and columns.lastname
+    hasLastSeen = columns.last_seen
     loadJobPoints()
 end)
 
@@ -52,7 +59,7 @@ AddEventHandler('d-jobcreator:gradeDeleted', function(jobName, grade)
 end)
 
 local function getGrades(jobName)
-    return MySQL.query.await('SELECT grade, name, label FROM job_grades WHERE job_name = ? ORDER BY grade ASC', { jobName })
+    return MySQL.query.await('SELECT grade, name, label, salary FROM job_grades WHERE job_name = ? ORDER BY grade ASC', { jobName })
 end
 
 local function hasGrade(jobName, grade)
@@ -215,10 +222,18 @@ local function getMembers(jobName)
             name = xMember.getName(),
             grade = xMember.job.grade,
             online = true,
+            id = xMember.source,
         }
     end
 
-    local columns = hasIdentity and 'identifier, job_grade, firstname, lastname' or 'identifier, job_grade'
+    local columns = 'identifier, job_grade'
+    if hasIdentity then
+        columns = columns .. ', firstname, lastname'
+    end
+    if hasLastSeen then
+        columns = columns .. ', TIMESTAMPDIFF(SECOND, last_seen, CURRENT_TIMESTAMP) AS last_seen'
+    end
+
     local rows = MySQL.query.await(('SELECT %s FROM users WHERE job = ? LIMIT 500'):format(columns), { jobName })
     for _, row in ipairs(rows) do
         if not listed[row.identifier] and not ESX.GetPlayerFromIdentifier(row.identifier) then
@@ -227,6 +242,7 @@ local function getMembers(jobName)
                 name = row.firstname and ('%s %s'):format(row.firstname, row.lastname or '') or row.identifier,
                 grade = row.job_grade,
                 online = false,
+                lastSeen = row.last_seen,
             }
         end
     end
@@ -245,11 +261,20 @@ local function getCandidates(xPlayer)
     local candidates = {}
 
     for _, xTarget in pairs(ESX.GetExtendedPlayers()) do
-        if xTarget.source ~= xPlayer.source and xTarget.job.name ~= xPlayer.job.name
-            and #(GetEntityCoords(GetPlayerPed(xTarget.source)) - coords) <= HIRE_RANGE then
-            candidates[#candidates + 1] = { id = xTarget.source, name = xTarget.getName() }
+        local distance = #(GetEntityCoords(GetPlayerPed(xTarget.source)) - coords)
+        if xTarget.source ~= xPlayer.source and xTarget.job.name ~= xPlayer.job.name and distance <= HIRE_RANGE then
+            candidates[#candidates + 1] = {
+                id = xTarget.source,
+                name = xTarget.getName(),
+                job = xTarget.job.label,
+                distance = math.floor(distance + 0.5),
+            }
         end
     end
+
+    table.sort(candidates, function(first, second)
+        return first.distance < second.distance
+    end)
     return candidates
 end
 
@@ -274,6 +299,8 @@ local function getBossData(src)
     return {
         label = job.label,
         grade = job.grade,
+        gradeLabel = job.grade_label,
+        name = xPlayer.getName(),
         identifier = xPlayer.identifier,
         grades = grades,
         members = getMembers(job.name),
@@ -348,7 +375,8 @@ local function changeMember(xPlayer, identifier, newJob, newGrade)
     if row.job_grade >= job.grade then
         return 'boss_higher_rank'
     end
-    MySQL.update.await('UPDATE users SET job = ?, job_grade = ? WHERE identifier = ? AND job = ?', { newJob, newGrade, identifier, job.name })
+    local lastSeen = hasLastSeen and ', last_seen = last_seen' or ''
+    MySQL.update.await(('UPDATE users SET job = ?, job_grade = ?%s WHERE identifier = ? AND job = ?'):format(lastSeen), { newJob, newGrade, identifier, job.name })
 end
 
 function bossActions.setGrade(xPlayer, identifier, grade)
