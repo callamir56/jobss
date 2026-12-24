@@ -1,0 +1,91 @@
+#job-management {
+  display: none;
+  position: relative;
+  padding: 20px;
+  background-color: #141b20a2;
+  border-radius: 10px;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+}
+
+#jobManagementSearch {
+  width: 50%;
+  padding: 10px;
+  border-radius: 20px;
+  border: 1px solid #726d6d;
+  background-color: #202c34;
+  color: #fff;
+  font-size: 16px;
+  outline: none;
+}
+
+.add-job-btn.left {
+  right: auto;
+  left: 10px;
+}
+
+#job-management h2,
+#renamejob .addjob-modal-body h2 {
+  margin: 20px 0 10px;
+}
+
+#job-management-list {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+#renamejob .modal-content {
+  width: 60%;
+}
+
+#renamejob .table-style {
+  width: 100%;
+  table-layout: fixed;
+}
+
+#renamejob .table-style td {
+  max-width: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#renamejob .job-window-status {
+  margin: 10px 0;
+}
+
+.rename-field {
+  display: flex;
+  gap: 10px;
+}
+
+.rename-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rename-field .action-btn {
+  flex: none;
+  width: 210px;
+  margin: 0;
+}
+
+.rename-error {
+  color: #f44336;
+  font-size: 0.9em;
+  text-align: left;
+}
+
+.rename-error:not(:empty) {
+  margin-top: 6px;
+}
+
+.rename-progress {
+  align-self: center;
+  margin-right: auto;
+  opacity: 0.8;
+}
+
+#renamejob .action-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
