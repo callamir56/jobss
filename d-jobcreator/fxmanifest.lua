@@ -5,8 +5,8 @@ author 'Djonza'
 description 'Job creator script'
 version '1.0.0'
 
-server_scripts {'@oxmysql/lib/MySQL.lua', 'server.lua', 'stashes-server.lua', 'jobmenu-server.lua', 'database.lua'}
-client_scripts {'client.lua', 'stashes-client.lua', 'jobmenu-client.lua'}
+server_scripts {'@oxmysql/lib/MySQL.lua', 'server.lua', 'stashes-server.lua', 'jobmenu-server.lua', 'jobpoints-server.lua', 'database.lua'}
+client_scripts {'client.lua', 'stashes-client.lua', 'jobmenu-client.lua', 'jobpoints-client.lua'}
 shared_scripts { '@ox_lib/init.lua', '@es_extended/imports.lua', 'config.lua', 'jobmenu-shared.lua'}
 ui_page 'html/index.html'
 
@@ -22,9 +22,10 @@ files {
     'html/index.html',
     'html/style.css',
     'html/script.js',
-    'html/jobmenu.css',
+    'html/jobwindow.css',
+    'html/jobwindow.js',
     'html/jobmenu.js',
-    'html/fonts/*.woff2',
+    'html/jobpoints.js',
     'locales/*.json'
 }
 

@@ -8,7 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="jobmenu.css">
+    <link rel="stylesheet" href="jobwindow.css">
 </head>
 <body>
 <div id="job-creator" style="display: none;">
@@ -72,6 +72,11 @@
             <button id="editstashesbutton" class="action-btn">Edit stashes</button>
             <button id="editjobmenubutton" class="action-btn">Menu Job</button>
             <button id="deletejob" class="action-btn">Delete job</button>
+    </div>
+      <div class="button-container">
+            <button class="action-btn" data-job-point="boss">Boss menu</button>
+            <button class="action-btn" data-job-point="clothing">Clothing</button>
+            <button class="action-btn" data-job-point="shop">Shop</button>
     </div>
 
       <div id="job-ranks-container">
@@ -292,6 +297,36 @@
     </div>
 </div>
 
+<div id="editjobpoint" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="editjobpoint-title"></h2>
+            <span id="editjobpointclose" class="close">&times;</span>
+        </div>
+        <div class="addjob-modal-body">
+            <div class="input-group">
+                <label for="jobpointlocation">Location</label>
+                <input type="text" id="jobpointlocation" placeholder="e.g., 215.4, -810.2, 30.5">
+                <button id="jobpointposition" class="action-btn">Use my position</button>
+            </div>
+            <div id="jobpointgrade-group" class="input-group">
+                <label for="jobpointgrade">Lowest rank that can open it</label>
+                <select id="jobpointgrade"></select>
+            </div>
+            <div id="jobpointitems-group" class="input-group">
+                <label for="jobpointsearch">Shop items</label>
+                <input type="text" id="jobpointsearch" placeholder="Search item to add">
+                <div id="jobpointresults"></div>
+                <div id="jobpointitems" class="job-point-items"></div>
+            </div>
+        </div>
+        <div class="addjob-modal-footer">
+            <button id="removeJobPointButton" class="action-btn danger">Remove</button>
+            <button id="saveJobPointButton" class="action-btn">Save</button>
+        </div>
+    </div>
+</div>
+
 <div id="editjobmenu" class="modal">
     <div class="modal-content">
         <div class="modal-header">
@@ -314,21 +349,61 @@
     </div>
 </div>
 
-<div id="job-menu" class="job-menu" hidden>
-    <div class="job-menu-header">
-        <div class="job-menu-heading">
-            <div id="job-menu-label" class="job-menu-label"></div>
-            <div id="job-menu-title" class="job-menu-title"></div>
+<div id="job-window">
+    <div class="container">
+        <button id="job-window-close" class="closeBtn">Close</button>
+        <div class="wrapper">
+            <div class="content">
+                <div class="job-window-panel">
+                    <h2 id="job-window-title"></h2>
+                    <div id="job-window-body"></div>
+                </div>
+            </div>
         </div>
-        <button id="job-menu-close" class="job-menu-close">
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
-        </button>
     </div>
-    <div id="job-menu-status" class="job-menu-status">No target</div>
-    <div id="job-menu-body"></div>
 </div>
 
+<template id="bin-button-template"><button class="bin-button">
+  <svg
+    class="bin-top"
+    viewBox="0 0 39 7"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <line y1="5" x2="39" y2="5" stroke="white" stroke-width="4"></line>
+    <line
+      x1="12"
+      y1="1.5"
+      x2="26.0357"
+      y2="1.5"
+      stroke="white"
+      stroke-width="3"
+    ></line>
+  </svg>
+  <svg
+    class="bin-bottom"
+    viewBox="0 0 33 39"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <mask id="path-1-inside-1_8_19" fill="white">
+      <path
+        d="M0 0H33V35C33 37.2091 31.2091 39 29 39H4C1.79086 39 0 37.2091 0 35V0Z"
+      ></path>
+    </mask>
+    <path
+      d="M0 0H33H0ZM37 35C37 39.4183 33.4183 43 29 43H4C-0.418278 43 -4 39.4183 -4 35H4H29H37ZM4 43C-0.418278 43 -4 39.4183 -4 35V0H4V35V43ZM37 0V35C37 39.4183 33.4183 43 29 43V35V0H37Z"
+      fill="white"
+      mask="url(#path-1-inside-1_8_19)"
+    ></path>
+    <path d="M12 6L12 29" stroke="white" stroke-width="4"></path>
+    <path d="M21 6V29" stroke="white" stroke-width="4"></path>
+  </svg>
+</button></template>
+
+    <script src="jobwindow.js"></script>
     <script src="jobmenu.js"></script>
+    <script src="jobpoints.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

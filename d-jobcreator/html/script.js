@@ -407,7 +407,7 @@ function EditJobModal(jobName) {
     document.getElementById("deletejob").dataset.jobName = jobName;
     document.getElementById("editmarkers").dataset.jobName = jobName;
     document.getElementById("editstashesbutton").dataset.jobName = jobName;
-    document.getElementById("editjobmenubutton").dataset.jobName = jobName;
+    document.getElementById("EditJob").dataset.jobName = jobName;
 }
 
 function EditJobModalClose() {

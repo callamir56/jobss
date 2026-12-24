@@ -1,0 +1,247 @@
+#job-window {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+#job-window .container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+#job-window .closeBtn {
+  align-self: flex-start;
+  flex: none;
+}
+
+#job-window .wrapper {
+  flex: 1;
+  min-height: 0;
+}
+
+.job-window-panel {
+  padding: 20px;
+  background-color: #141b20a2;
+  border-radius: 10px;
+  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+}
+
+.job-window-panel h2 {
+  margin-top: 0;
+}
+
+.job-window-panel .button-container {
+  margin: 0 0 15px;
+}
+
+.job-window-panel .jobs-list {
+  max-height: none;
+  margin-bottom: 15px;
+}
+
+.job-window-panel .table-style {
+  margin-top: 0;
+}
+
+.job-window-panel .table-style td .action-btn {
+  width: auto;
+  padding: 10px 16px;
+}
+
+.job-window-panel .table-style td .action-btn + .action-btn {
+  margin-left: 8px;
+}
+
+.job-window-panel .action-btn:disabled,
+.job-window-panel .job-item:disabled,
+.job-window-panel select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.job-window-panel .action-btn:disabled:hover {
+  background-color: #202c34;
+}
+
+.job-window-panel .action-btn.active {
+  background-color: #324652;
+}
+
+.job-window-panel .action-btn.danger,
+#editjobpoint .action-btn.danger {
+  background-color: #f44336;
+}
+
+.job-window-panel .action-btn.danger:hover,
+#editjobpoint .action-btn.danger:hover {
+  background-color: #d32f2f;
+}
+
+.job-window-panel input,
+.job-window-panel select {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+button.job-item {
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.job-window-panel .job-item:hover {
+  transform: scale(1.03);
+}
+
+.job-window-panel .job-item:disabled:hover {
+  background: #111b22;
+  box-shadow: none;
+  transform: none;
+}
+
+.job-window-status {
+  margin-bottom: 15px;
+  padding: 10px;
+  background-color: #202c34;
+  border-radius: 5px;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.job-window-search {
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+.job-window-search input {
+  width: 50%;
+  border: 1px solid #726d6d;
+  border-radius: 20px;
+  background-color: #202c34;
+}
+
+.job-window-panel .shop-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.job-window-panel .shop-item:hover {
+  transform: none;
+}
+
+.shop-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.job-window-money {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.job-window-money .button-container {
+  margin: 15px 0 0;
+}
+
+#editjobmenu .close,
+#editjobpoint .close {
+  margin-top: -55px;
+}
+
+#editjobmenu .addjob-modal-body,
+#editjobpoint .addjob-modal-body {
+  padding-top: 18px;
+}
+
+#editjobpoint .modal-content {
+  width: 45%;
+}
+
+#editjobpoint input,
+#editjobpoint select {
+  box-sizing: border-box;
+}
+
+#editjobpoint .addjob-modal-footer {
+  gap: 10px;
+}
+
+#jobpointresults {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  margin-bottom: 15px;
+  overflow-y: auto;
+}
+
+#jobpointresults .vehicle-item {
+  flex: none;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+#jobpointresults .vehicle-item:hover {
+  background-color: #273c4b;
+}
+
+#jobpointresults .vehicle-item span:last-child {
+  font-weight: normal;
+  opacity: 0.6;
+}
+
+.job-point-items {
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.job-point-items .table-style {
+  margin-top: 0;
+}
+
+.job-point-items .table-style input {
+  margin: 0;
+}
+
+.job-point-items .bin-button {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+}
+
+.job-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px;
+  background-color: #202c34;
+  border-radius: 5px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.job-menu-option:hover {
+  background-color: #273c4b;
+}
+
+.modal-content .job-menu-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #007bff;
+  cursor: pointer;
+}

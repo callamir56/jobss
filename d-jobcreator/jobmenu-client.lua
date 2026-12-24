@@ -251,6 +251,10 @@ local function canUseMenu()
     return not isCuffed and not isArrested and not escortOfficer and not isDead()
 end
 
+function canUseJobMenus()
+    return not isOpen and not isBusy and canUseMenu()
+end
+
 local function openMenu()
     local data = lib.callback.await('d-jobcreator:jobMenu:get', false)
     if not data or not canUseMenu() or IsNuiFocused() then
@@ -283,7 +287,7 @@ keybind = lib.addKeybind({
     onPressed = function()
         if isOpen then
             closeMenu()
-        elseif not isBusy and canUseMenu() and not IsNuiFocused() then
+        elseif not isBusy and canUseMenu() and not IsNuiFocused() and not lib.progressActive() then
             runExclusive(openMenu)
         end
     end,

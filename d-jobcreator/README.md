@@ -25,7 +25,7 @@ servermanager, generalmanager, founder.
 Menu Job (F5) -
 
 In `/jobcreator`, click a job and open `Menu Job`, then tick Gov, Medical and/or Mechanic and save.
-Players with that job open the menu with F5. The change applies immediately, no restart needed.
+Players with that job open the menu with F5. It uses the same window as `/jobcreator`. The change applies immediately, no restart needed.
 
 Add these items to `ox_inventory/data/items.lua` (skip the ones you already have) and restart the server:
 
@@ -57,6 +57,23 @@ ox_inventory, put `sponge.png` and `carjack.png` in `ox_inventory/web/images` if
 | Mechanic | Repair Vehicle | fixkit | yes |
 | Mechanic | Clean Vehicle | sponge | no |
 | Mechanic | Flip Vehicle | carjack | no |
+
+Boss menu, Clothing and Shop -
+
+In `/jobcreator`, click a job and open `Boss menu`, `Clothing` or `Shop`. Type the location as
+`x, y, z` or `vector3(x, y, z)`, or stand on the spot and press `Use my position`, then save.
+Members of the job see a blue marker there and open it with ox_target. Changes apply immediately.
+
+- Boss menu: also pick the lowest rank that can open it. The boss can hire nearby players, change
+  ranks, fire (also offline employees), and set an outfit for each rank from the clothes they are
+  wearing. A boss can only manage ranks below their own.
+- Outfits are kept separately for male and female characters. A male boss sets the male outfit, a
+  female boss the female one. They need the default freemode characters.
+- Clothing: members put on the outfit of their own rank, or change back to their own clothes.
+- Shop: search the items registered in ox_inventory, add them and set a price for each. Members pay
+  with cash or bank, the money leaves the game.
+- The Money tab uses the `society_<job>` account of esx_addonaccount and creates it when missing.
+  Without esx_addonaccount the tab is hidden.
 
 Config -
 

@@ -30,6 +30,16 @@ local function registerAdminEvent(eventName, handler)
     end)
 end
 
+function registerAdminCallback(callbackName, handler)
+    lib.callback.register(callbackName, function(src, ...)
+        if isAllowed(src) then
+            return handler(src, ...)
+        end
+        notifyNoPermission(src)
+        return false
+    end)
+end
+
 local function refreshEsxJob(jobName)
     if ESX.RefreshJob then
         ESX.RefreshJob(jobName)
@@ -218,6 +228,7 @@ registerAdminEvent('d-jobcreator:deleteJobGrade', function(jobName, grade)
     local affectedRows = MySQL.Sync.execute(deleteQuery, {jobName, grade})
     if affectedRows > 0 then
         refreshEsxJob(jobName)
+        TriggerEvent('d-jobcreator:gradeDeleted', jobName, grade)
         TriggerClientEvent('d-jobcreator:receiveJobGrades', -1, MySQL.query.await('SELECT * FROM job_grades WHERE job_name = ?', {jobName}))
     else
         TriggerClientEvent('sendNotificationClient', playerSource, 'error', locale('job_grade_deleted_failed'), 3000)
@@ -255,6 +266,7 @@ registerAdminEvent('d-jobcreator:deleteJob', function(jobName)
     else
         refreshEsxJob(jobName)
         TriggerEvent('d-jobcreator:loadJobMenus')
+        TriggerEvent('d-jobcreator:jobDeleted', jobName)
         TriggerClientEvent('d-jobcreator:receiveJobsList', -1, MySQL.query.await('SELECT * FROM jobs'))
 
     end
@@ -457,22 +469,12 @@ registerAdminEvent("d-jobcreator:updateStashLocation", function(updatedStashData
     end)
 end)
 
-lib.callback.register('d-jobcreator:getJobMenu', function(src, jobName)
-    if not isAllowed(src) then
-        notifyNoPermission(src)
-        return false
-    end
-
+registerAdminCallback('d-jobcreator:getJobMenu', function(_, jobName)
     local jobMenu = MySQL.scalar.await('SELECT job_menu FROM jobs WHERE name = ?', { jobName })
     return jobMenu and json.decode(jobMenu) or {}
 end)
 
-lib.callback.register('d-jobcreator:updateJobMenu', function(src, jobName, types)
-    if not isAllowed(src) then
-        notifyNoPermission(src)
-        return false
-    end
-
+registerAdminCallback('d-jobcreator:updateJobMenu', function(src, jobName, types)
     local selected = {}
     for _, menu in ipairs(JobMenu.types) do
         if type(types) == 'table' and lib.table.contains(types, menu.id) then
