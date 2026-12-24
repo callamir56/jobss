@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="jobwindow.css">
+    <link rel="stylesheet" href="jobmenu.css">
 </head>
 <body>
 <div id="job-creator" style="display: none;">
@@ -347,6 +348,20 @@
             </div>
         </div>
     </div>
+</div>
+
+<div id="job-menu" class="job-menu" hidden>
+    <div class="job-menu-header">
+        <div class="job-menu-heading">
+            <div id="job-menu-label" class="job-menu-label"></div>
+            <div id="job-menu-title" class="job-menu-title"></div>
+        </div>
+        <button id="job-menu-close" class="job-menu-close">
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+        </button>
+    </div>
+    <div id="job-menu-status" class="job-menu-status">No target</div>
+    <div id="job-menu-body"></div>
 </div>
 
 <div id="job-window">

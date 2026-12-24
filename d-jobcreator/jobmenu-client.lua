@@ -281,7 +281,7 @@ local function openMenu()
 end
 
 keybind = lib.addKeybind({
-    name = 'd_jobmenu',
+    name = 'd_jobmenu_' .. Config.JobMenuKey:lower(),
     description = 'Job menu',
     defaultKey = Config.JobMenuKey,
     onPressed = function()

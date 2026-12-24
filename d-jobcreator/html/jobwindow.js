@@ -116,10 +116,7 @@ const JobUI = (() => {
     };
 
     window.addEventListener('keydown', event => {
-        if (!view || event.repeat) {
-            return;
-        }
-        if (event.key === 'Escape' || (view.key && event.key.toUpperCase() === view.key.toUpperCase())) {
+        if (view && event.key === 'Escape' && !event.repeat) {
             event.preventDefault();
             close();
         }

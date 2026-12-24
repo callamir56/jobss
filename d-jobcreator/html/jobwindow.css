@@ -60,17 +60,6 @@
   margin-left: 8px;
 }
 
-.job-window-panel .action-btn:disabled,
-.job-window-panel .job-item:disabled,
-.job-window-panel select:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.job-window-panel .action-btn:disabled:hover {
-  background-color: #202c34;
-}
-
 .job-window-panel .action-btn.active {
   background-color: #324652;
 }
@@ -100,12 +89,6 @@ button.job-item {
 
 .job-window-panel .job-item:hover {
   transform: scale(1.03);
-}
-
-.job-window-panel .job-item:disabled:hover {
-  background: #111b22;
-  box-shadow: none;
-  transform: none;
 }
 
 .job-window-status {

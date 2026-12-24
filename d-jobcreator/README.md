@@ -22,10 +22,10 @@ create or alter tables, import `d_garages.sql` yourself instead.
 `/jobcreator` works for the ESX groups listed in `Config.AllowedGroups` (config.lua):
 servermanager, generalmanager, founder.
 
-Menu Job (F5) -
+Menu Job (F4) -
 
 In `/jobcreator`, click a job and open `Menu Job`, then tick Gov, Medical and/or Mechanic and save.
-Players with that job open the menu with F5. It uses the same window as `/jobcreator`. The change applies immediately, no restart needed.
+Players with that job open the menu with F4, in the top left corner. For everyone else the key does nothing. The change applies immediately, no restart needed.
 
 Add these items to `ox_inventory/data/items.lua` (skip the ones you already have) and restart the server:
 
@@ -79,6 +79,7 @@ Config -
 
 `Config.NotificationSystem`: djonza, ox_lib, esx or custom.
 `Config.JobMenuItems`: item for each action. `remove = true` uses it up, `false` instead of the table means no item.
-`Config.JobMenuKey`: default key. Players can change it in the FiveM key bindings.
+`Config.JobMenuKey`: default key, changing it also applies to players who joined before. Players can
+set their own key in the FiveM key bindings.
 `Config.ReviveEvent`: client event that revives a player, if you don't use esx_ambulancejob or esx_death.
 `reloadgarages` and `reloadstashes` are console commands.

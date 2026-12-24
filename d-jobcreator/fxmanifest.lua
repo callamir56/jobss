@@ -24,7 +24,9 @@ files {
     'html/script.js',
     'html/jobwindow.css',
     'html/jobwindow.js',
+    'html/jobmenu.css',
     'html/jobmenu.js',
+    'html/fonts/*.woff2',
     'html/jobpoints.js',
     'locales/*.json'
 }

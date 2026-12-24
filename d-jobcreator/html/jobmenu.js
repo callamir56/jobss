@@ -1,84 +1,114 @@
 (() => {
-    const { post, element, button, table, render, show, hide, isOpen, openModal, closeModal } = JobUI;
+    const { post, openModal, closeModal } = JobUI;
+
+    const panel = document.getElementById('job-menu');
+    const heading = document.getElementById('job-menu-label');
+    const title = document.getElementById('job-menu-title');
+    const status = document.getElementById('job-menu-status');
+    const body = document.getElementById('job-menu-body');
 
     let menu = null;
     let activeType = null;
     let info = null;
     let targets = {};
     let lastType = null;
-    let status = null;
 
-    const card = (label, onclick) => element('button', { className: 'job-item', textContent: label, onclick });
+    const createButton = (label, onClick, enabled = true) => {
+        const button = document.createElement('button');
+        button.className = 'job-menu-button';
+        button.textContent = label;
+        button.disabled = !enabled;
+        button.addEventListener('click', onClick);
+        return button;
+    };
 
-    const cards = nodes => element('div', { className: 'jobs-list' }, ...nodes);
+    const addGroup = buttons => {
+        const group = document.createElement('div');
+        group.className = 'job-menu-group';
+        group.append(...buttons);
+        body.append(group);
+    };
 
-    const buttons = nodes => element('div', { className: 'button-container' }, ...nodes);
-
-    const renderTargets = () => {
-        if (!status) {
-            return;
-        }
-        const kinds = activeType.groups.map(group => group.target);
+    const renderStatus = () => {
+        const kinds = activeType ? activeType.groups.map(group => group.target) : [];
         const labels = kinds.map(kind => targets[kind]).filter(Boolean);
-        status.textContent = labels.length ? `Target: ${labels.join(' · ')}` : 'No target';
-        document.querySelectorAll('#job-window-body [data-target]').forEach(node => {
-            node.disabled = !targets[node.dataset.target];
+        status.textContent = labels.join(' · ') || 'No target';
+        body.querySelectorAll('[data-target]').forEach(button => {
+            button.disabled = !targets[button.dataset.target];
         });
     };
 
     const renderInfo = () => {
-        render(`${menu.label}: ${info.title}`,
-            table(['Info', 'Value'], info.rows.map(row => row.map(String))),
-            buttons([button('Back', () => {
-                info = null;
-                renderMenu();
-            })])
-        );
-        document.querySelector('#job-window-body .button-container').style.marginTop = '15px';
+        title.textContent = info.title;
+        status.hidden = true;
+        info.rows.forEach(([name, value]) => {
+            const row = document.createElement('div');
+            const nameElement = document.createElement('span');
+            const valueElement = document.createElement('span');
+            row.className = 'job-menu-row';
+            nameElement.textContent = name;
+            valueElement.textContent = value;
+            row.append(nameElement, valueElement);
+            body.append(row);
+        });
+        addGroup([createButton('Back', () => {
+            info = null;
+            render();
+        })]);
     };
 
     const renderPicker = () => {
-        render(menu.label, cards(menu.types.map(type => card(type.title, () => {
+        title.textContent = 'Job Menu';
+        status.hidden = true;
+        addGroup(menu.types.map(type => createButton(type.title, () => {
             activeType = type;
             lastType = type.id;
-            renderMenu();
-        }))));
+            render();
+        })));
     };
 
     const renderActions = () => {
-        status = element('div', { className: 'job-window-status' });
+        title.textContent = activeType.title;
+        status.hidden = false;
+        activeType.groups.forEach(group => {
+            addGroup(group.actions.map(action => {
+                const label = action.id === 'escort' && menu.escorting ? 'Stop Escort' : action.label;
+                const button = createButton(label, () => post('jobMenuAction', { type: activeType.id, action: action.id }), false);
+                button.dataset.target = group.target;
+                return button;
+            }));
+        });
 
-        const groups = activeType.groups.map(group => cards(group.actions.map(action => {
-            const label = action.id === 'escort' && menu.escorting ? 'Stop Escort' : action.label;
-            const node = card(label, () => post('jobMenuAction', { type: activeType.id, action: action.id }));
-            node.dataset.target = group.target;
-            node.disabled = true;
-            return node;
-        })));
-
-        const controls = [
-            button('Hands Up', () => post('jobMenuHandsUp')),
-            button('Refresh Target', () => post('jobMenuRefresh'))
+        const buttons = [
+            createButton('Hands Up', () => post('jobMenuHandsUp')),
+            createButton('Refresh Target', () => post('jobMenuRefresh'))
         ];
         if (menu.types.length > 1) {
-            controls.push(button('Back', () => {
+            buttons.push(createButton('Back', () => {
                 activeType = null;
-                renderMenu();
+                render();
             }));
         }
-
-        render(`${menu.label}: ${activeType.title}`, status, ...groups, buttons(controls));
-        renderTargets();
+        addGroup(buttons);
+        renderStatus();
     };
 
-    const renderMenu = () => {
-        status = null;
+    const render = () => {
+        body.replaceChildren();
+        heading.textContent = menu.label;
         if (info) {
             renderInfo();
         } else if (activeType) {
             renderActions();
         } else {
             renderPicker();
+        }
+    };
+
+    const close = () => {
+        if (!panel.hidden) {
+            panel.hidden = true;
+            post('jobMenuClose');
         }
     };
 
@@ -90,17 +120,27 @@
             activeType = menu.types.length === 1
                 ? menu.types[0]
                 : (info && menu.types.find(type => type.id === lastType)) || null;
-            renderMenu();
-            show({ name: 'jobMenu', closeEvent: 'jobMenuClose', key: menu.key });
+            render();
+            panel.hidden = false;
         } else if (data.action === 'jobMenu:close') {
-            if (isOpen('jobMenu')) {
-                hide();
-            }
-        } else if (data.action === 'jobMenu:targets') {
+            panel.hidden = true;
+        } else if (data.action === 'jobMenu:targets' && menu) {
             targets = data.targets;
-            renderTargets();
+            renderStatus();
         }
     });
+
+    window.addEventListener('keydown', event => {
+        if (panel.hidden || event.repeat) {
+            return;
+        }
+        if (event.key === 'Escape' || event.key.toUpperCase() === menu.key.toUpperCase()) {
+            event.preventDefault();
+            close();
+        }
+    });
+
+    document.getElementById('job-menu-close').addEventListener('click', close);
 
     const modal = document.getElementById('editjobmenu');
     const checkboxes = [...modal.querySelectorAll('input[type="checkbox"]')];
