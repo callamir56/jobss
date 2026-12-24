@@ -16,6 +16,7 @@ Config.npcModel = 'a_m_m_eastsa_02'
 
 Config.JobMenuKey = 'F4'
 Config.ReviveEvent = false
+Config.EscortPosition = vector3(0.25, 0.55, 0.0)
 
 Config.JobMenuItems = {
     gov = {

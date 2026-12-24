@@ -2,6 +2,7 @@ local ox_inventory = exports.ox_inventory
 
 local jobMenus = {}
 local pending = {}
+local paired = {}
 local cuffed = {}
 local escorts = {}
 local escortedBy = {}
@@ -97,6 +98,32 @@ local function setCuffed(target, value)
     TriggerClientEvent('d-jobcreator:jobMenu:cuffed', target, value ~= false)
 end
 
+local function isPaired(playerId, ctx)
+    local current = paired[playerId]
+    return current ~= nil and current ~= ctx
+        and GetGameTimer() - current.startedAt < current.action.duration + 5000
+end
+
+local function startPaired(ctx)
+    releaseEscort(ctx.target)
+    releaseTarget(ctx.target)
+    paired[ctx.target] = ctx
+    TriggerClientEvent('d-jobcreator:jobMenu:paired', ctx.target, ctx.action.id, ctx.src)
+end
+
+local function endPaired(ctx)
+    if ctx and paired[ctx.target] == ctx then
+        paired[ctx.target] = nil
+        TriggerClientEvent('d-jobcreator:jobMenu:paired', ctx.target, false)
+    end
+end
+
+local function cancelPending(src)
+    local ctx = pending[src]
+    pending[src] = nil
+    endPaired(ctx)
+end
+
 local function applyToVehicle(ctx)
     local owner = NetworkGetEntityOwner(ctx.entity)
     if not owner or owner < 1 then
@@ -140,11 +167,8 @@ rules.cuff = {
         if isInVehicle(ctx.entity) then return 'menu_target_in_vehicle' end
         if isDead(ctx.target) then return 'menu_target_dead' end
     end,
-    start = function(ctx)
-        TriggerClientEvent('d-jobcreator:jobMenu:arrest', ctx.target, ctx.src)
-    end,
+    start = startPaired,
     run = function(ctx)
-        releaseEscort(ctx.target)
         setCuffed(ctx.target, ctx.item and ctx.item.remove and ctx.item.name or true)
         return true
     end,
@@ -155,9 +179,9 @@ rules.uncuff = {
         if not cuffed[ctx.target] then return 'menu_not_cuffed' end
         if isInVehicle(ctx.entity) then return 'menu_target_in_vehicle' end
     end,
+    start = startPaired,
     run = function(ctx)
         local item = cuffed[ctx.target]
-        releaseTarget(ctx.target)
         setCuffed(ctx.target, false)
         if type(item) == 'string' then
             ox_inventory:AddItem(ctx.src, item, 1)
@@ -324,7 +348,7 @@ local function validate(ctx)
     end
 
     local ped = GetPlayerPed(ctx.src)
-    if isDead(ctx.src) or cuffed[ctx.src] or escortedBy[ctx.src] then
+    if isDead(ctx.src) or cuffed[ctx.src] or escortedBy[ctx.src] or isPaired(ctx.src) then
         return 'menu_not_now'
     end
     if isInVehicle(ped) then
@@ -338,6 +362,9 @@ local function validate(ctx)
         ctx.entity = GetPlayerPed(ctx.target)
         if ctx.entity == 0 then
             return 'menu_no_target'
+        end
+        if isPaired(ctx.target, ctx) then
+            return 'menu_not_now'
         end
     else
         ctx.entity = getVehicle(ctx.target)
@@ -388,7 +415,7 @@ lib.callback.register('d-jobcreator:jobMenu:get', function(src)
 end)
 
 lib.callback.register('d-jobcreator:jobMenu:start', function(src, typeId, actionId, target, extra)
-    pending[src] = nil
+    cancelPending(src)
 
     local action, targetType = JobMenu.getAction(typeId, actionId)
     if not action then
@@ -427,11 +454,8 @@ lib.callback.register('d-jobcreator:jobMenu:start', function(src, typeId, action
     return true
 end)
 
-lib.callback.register('d-jobcreator:jobMenu:finish', function(src)
-    local ctx = pending[src]
-    pending[src] = nil
-
-    if not ctx or GetGameTimer() - ctx.startedAt < ctx.action.duration - 500 then
+local function finishAction(ctx)
+    if GetGameTimer() - ctx.startedAt < ctx.action.duration - 500 then
         return false, 'menu_cancelled'
     end
 
@@ -440,10 +464,22 @@ lib.callback.register('d-jobcreator:jobMenu:finish', function(src)
         return false, err, arg
     end
     return execute(ctx)
+end
+
+lib.callback.register('d-jobcreator:jobMenu:finish', function(src)
+    local ctx = pending[src]
+    pending[src] = nil
+    if not ctx then
+        return false, 'menu_cancelled'
+    end
+
+    local success, result, arg = finishAction(ctx)
+    endPaired(ctx)
+    return success, result, arg
 end)
 
 RegisterNetEvent('d-jobcreator:jobMenu:cancel', function()
-    pending[source] = nil
+    cancelPending(source)
 end)
 
 RegisterNetEvent('d-jobcreator:jobMenu:stopEscort', function()
@@ -472,7 +508,8 @@ AddEventHandler('playerDropped', function()
     local src = source
     releaseEscort(src)
     releaseTarget(src)
-    pending[src] = nil
+    cancelPending(src)
+    paired[src] = nil
     cuffed[src] = nil
     revivedAt[src] = nil
 end)
@@ -480,6 +517,7 @@ end)
 AddEventHandler('esx:playerLogout', function(playerId)
     releaseEscort(playerId)
     releaseTarget(playerId)
+    cancelPending(playerId)
     if cuffed[playerId] then
         setCuffed(playerId, false)
     end

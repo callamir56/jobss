@@ -58,6 +58,10 @@ ox_inventory, put `sponge.png` and `carjack.png` in `ox_inventory/web/images` if
 | Mechanic | Clean Vehicle | sponge | no |
 | Mechanic | Flip Vehicle | carjack | no |
 
+The officer walks up to the target before an action starts, and an armed player puts the weapon away.
+`Config.EscortPosition` (config.lua) sets where an escorted player stands, seen from the officer:
+the first number is to the right, the second is to the front, in meters.
+
 Boss menu, Clothing and Shop -
 
 In `/jobcreator`, click a job and open `Boss menu`, `Clothing` or `Shop`. Type the location as

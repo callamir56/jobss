@@ -3,10 +3,24 @@ local VEHICLE_RANGE = 3.0
 local SEAT_RANGE = 6.0
 
 local CUFF_ANIM = { dict = 'mp_arresting', clip = 'idle', flag = 49 }
-local ARREST_ANIM = { dict = 'mp_arrest_paired', clip = 'crook_p2_back_left', flag = 33 }
-local HANDS_UP_ANIM = { dict = 'missminuteman_1ig_2', clip = 'handsup_base', flag = 49 }
+local HANDS_UP_ANIM = { dict = 'missminuteman_1ig_2', clip = 'handsup_enter', flag = 50 }
+local ESCORTED_ANIMS = {
+    cuffed = {
+        walk = { dict = 'anim@move_m@prisoner_cuffed', clip = 'walk', flag = 1 },
+        run = { dict = 'anim@move_m@trash', clip = 'run', flag = 1 },
+    },
+    free = {
+        walk = { dict = 'move_m@generic', clip = 'walk', flag = 1 },
+        run = { dict = 'move_m@generic', clip = 'run', flag = 1 },
+    },
+}
+
+local PAIRED_POSITION = vector3(0.07, 0.58, 0.0)
+local CHEST_BONE = 24818
+local UNARMED = joaat('WEAPON_UNARMED')
 
 local CUFF_CONTROLS = { 21, 22, 23, 24, 25, 37, 44, 45, 47, 58, 75, 140, 141, 142, 143, 257, 263, 264, 289 }
+local ESCORT_CONTROLS = { 22, 24, 25, 44, 140, 141, 142, 257, 263, 264 }
 local FREE_CONTROLS = { 0, 1, 2, 199, 200, 245, 249 }
 
 local keybind
@@ -14,9 +28,11 @@ local menuData
 local isOpen = false
 local isBusy = false
 local isCuffed = false
-local isArrested = false
+local isFrozen = false
+local pairedWith
 local escortTarget
 local escortOfficer
+local escortedAnim
 local targets = {}
 
 local function isDead()
@@ -38,6 +54,43 @@ local function stopAnim(anim)
     StopAnimTask(PlayerPedId(), anim.dict, anim.clip, 2.0)
 end
 
+local function setFrozen(value)
+    if isFrozen ~= value then
+        isFrozen = value
+        FreezeEntityPosition(PlayerPedId(), value)
+    end
+end
+
+local function holsterWeapon()
+    local ped = PlayerPedId()
+    if GetSelectedPedWeapon(ped) ~= UNARMED then
+        TriggerEvent('ox_inventory:disarm', true)
+        SetCurrentPedWeapon(ped, UNARMED, true)
+    end
+end
+
+local function disableControls(controls)
+    for _, control in ipairs(controls) do
+        DisableControlAction(0, control, true)
+    end
+end
+
+local function disableAllControls()
+    DisableAllControlActions(0)
+    for _, control in ipairs(FREE_CONTROLS) do
+        EnableControlAction(0, control, true)
+    end
+end
+
+local function updateInventoryLock()
+    local locked = isCuffed or pairedWith ~= nil or escortOfficer ~= nil
+    if locked and LocalPlayer.state.invBusy ~= true then
+        LocalPlayer.state.invBusy = true
+    elseif not locked then
+        LocalPlayer.state.invBusy = false
+    end
+end
+
 local function getPlayerPedFromServerId(serverId)
     local player = GetPlayerFromServerId(serverId)
     local ped = player ~= -1 and GetPlayerPed(player) or 0
@@ -55,7 +108,7 @@ local function getNetworkVehicle(netId)
     return NetworkGetEntityFromNetworkId(netId)
 end
 
-local function getVehicleDistance(vehicle, coords)
+local function getClosestPoint(vehicle, coords)
     local min, max = GetModelDimensions(GetEntityModel(vehicle))
     local offset = GetOffsetFromEntityGivenWorldCoords(vehicle, coords.x, coords.y, coords.z)
     local closest = vector3(
@@ -63,7 +116,11 @@ local function getVehicleDistance(vehicle, coords)
         math.max(min.y, math.min(max.y, offset.y)),
         math.max(min.z, math.min(max.z, offset.z))
     )
-    return #(offset - closest)
+    return GetOffsetFromEntityInWorldCoords(vehicle, closest.x, closest.y, closest.z)
+end
+
+local function getVehicleDistance(vehicle, coords)
+    return #(getClosestPoint(vehicle, coords) - coords)
 end
 
 local function sortByDistance(list)
@@ -215,7 +272,7 @@ local function showMenu(info)
     CreateThread(function()
         local nextUpdate = GetGameTimer() + 250
         while isOpen do
-            if isDead() or isCuffed or isArrested or escortOfficer then
+            if isDead() or isCuffed or pairedWith or escortOfficer then
                 closeMenu()
                 break
             end
@@ -240,6 +297,7 @@ local function runExclusive(callback)
     isBusy = true
     CreateThread(function()
         local success, err = pcall(callback)
+        setFrozen(false)
         isBusy = false
         if not success then
             print(err)
@@ -248,7 +306,7 @@ local function runExclusive(callback)
 end
 
 local function canUseMenu()
-    return not isCuffed and not isArrested and not escortOfficer and not isDead()
+    return not isCuffed and not pairedWith and not escortOfficer and not isDead()
 end
 
 function canUseJobMenus()
@@ -293,20 +351,34 @@ keybind = lib.addKeybind({
     end,
 })
 
+local function getDoorCoords(vehicle, seat)
+    local coords = GetEntryPositionOfDoor(vehicle, seat + 1)
+    if #(coords - GetEntityCoords(vehicle)) > 8.0 then
+        return getClosestPoint(vehicle, GetEntityCoords(PlayerPedId()))
+    end
+    return coords
+end
+
 local function findSeat()
     local vehicle = getNearbyVehicles(SEAT_RANGE)[1]
     if not vehicle then
         return
     end
 
+    local coords = GetEntityCoords(PlayerPedId())
     local result = { vehicle = vehicle.id }
+    local door, closest
+
     for seat = GetVehicleModelNumberOfSeats(GetEntityModel(vehicle.entity)) - 2, 0, -1 do
-        if IsVehicleSeatFree(vehicle.entity, seat) then
-            result.seat = seat
-            break
+        if IsVehicleSeatFree(vehicle.entity, seat) and (seat > 0 or not result.seat) then
+            local seatDoor = getDoorCoords(vehicle.entity, seat)
+            local distance = #(seatDoor - coords)
+            if not closest or distance < closest then
+                result.seat, door, closest = seat, seatDoor, distance
+            end
         end
     end
-    return result
+    return result, door, vehicle.entity
 end
 
 local function notifyError(key, ...)
@@ -326,12 +398,106 @@ local function watchSearch(target)
     end)
 end
 
-local function runAction(typeId, action, target)
-    local extra = action.id == 'putInVehicle' and findSeat() or nil
+local function isTargetDown(target)
+    local state = Player(target.id).state
+    return IsPedFatallyInjured(target.entity) or state.isDead == true or state.dead == true
+end
 
-    if action.duration and not IsPedInAnyVehicle(PlayerPedId(), true) then
-        TaskTurnPedToFaceEntity(PlayerPedId(), target.entity, 500)
+local function walkTo(coords, distance, facing)
+    local ped = PlayerPedId()
+    local position = GetEntityCoords(ped)
+    local offset = vector3(position.x - coords.x, position.y - coords.y, 0.0)
+    local length = #offset
+
+    if length > distance + 0.15 then
+        local x = coords.x + offset.x / length * distance
+        local y = coords.y + offset.y / length * distance
+        local startedAt = GetGameTimer()
+        TaskGoStraightToCoord(ped, x, y, position.z, 1.0, -1, GetHeadingFromVector_2d(-offset.x, -offset.y), 0.1)
+
+        while GetGameTimer() - startedAt < 5000 do
+            Wait(50)
+            position = GetEntityCoords(ped)
+            local isStuck = GetGameTimer() - startedAt > 1500 and GetEntitySpeed(ped) < 0.1
+            if isStuck or not canUseMenu() or #vector3(position.x - x, position.y - y, 0.0) < 0.2 then
+                break
+            end
+        end
+    end
+
+    if canUseMenu() then
+        TaskTurnPedToFaceCoord(ped, facing.x, facing.y, facing.z, 500)
         Wait(500)
+    end
+end
+
+local function approachTarget(kind, target)
+    if kind == 'vehicle' then
+        local coords = getClosestPoint(target.entity, GetEntityCoords(PlayerPedId()))
+        walkTo(coords, 0.6, coords)
+        return isTargetValid(kind, target)
+    end
+
+    local coords = GetEntityCoords(target.entity)
+    local vehicle = GetVehiclePedIsIn(target.entity, false)
+
+    if vehicle ~= 0 then
+        local door = getClosestPoint(vehicle, GetEntityCoords(PlayerPedId()))
+        for seat = -1, GetVehicleModelNumberOfSeats(GetEntityModel(vehicle)) - 2 do
+            if GetPedInVehicleSeat(vehicle, seat) == target.entity then
+                door = getDoorCoords(vehicle, seat)
+                break
+            end
+        end
+        walkTo(door, 0.9, coords)
+        return isTargetValid(kind, target)
+    end
+
+    if isTargetDown(target) then
+        local chest = GetPedBoneCoords(target.entity, CHEST_BONE, 0.0, 0.0, 0.0)
+        walkTo(chest, 0.8, chest)
+        return isTargetValid(kind, target)
+    end
+
+    walkTo(coords, 0.9, coords)
+    return isTargetValid(kind, target) and #(GetEntityCoords(target.entity) - GetEntityCoords(PlayerPedId())) <= 2.0
+end
+
+local function prepareAction(action, kind, target)
+    local isEscorting = kind == 'player' and escortTarget == target.id
+    if IsPedInAnyVehicle(PlayerPedId(), true) or (isEscorting and action.id == 'escort') then
+        return true
+    end
+
+    holsterWeapon()
+    if not isEscorting then
+        return approachTarget(kind, target)
+    end
+
+    if action.id == 'putInVehicle' then
+        local extra, door, vehicle = findSeat()
+        if door then
+            walkTo(door, 0.6, GetEntityCoords(vehicle))
+        end
+        return true, extra
+    end
+    return true
+end
+
+local function runAction(typeId, action, kind, target)
+    local isReady, extra = prepareAction(action, kind, target)
+    if not canUseMenu() then
+        return
+    end
+    if not isReady then
+        return notifyError('menu_too_far')
+    end
+
+    if action.id == 'putInVehicle' and not extra then
+        extra = findSeat()
+    end
+    if action.targetAnim then
+        setFrozen(true)
     end
 
     local success, result, arg = lib.callback.await('d-jobcreator:jobMenu:start', false, typeId, action.id, target.id, extra)
@@ -342,14 +508,21 @@ local function runAction(typeId, action, target)
     if not action.duration then
         return
     end
+    if not canUseMenu() then
+        TriggerServerEvent('d-jobcreator:jobMenu:cancel')
+        return
+    end
+
+    local isDown = action.downAnim and isTargetDown(target)
+    ClearPedSecondaryTask(PlayerPedId())
 
     local completed = lib.progressBar({
         duration = action.duration,
         label = action.progress,
         canCancel = action.canCancel ~= false,
         disable = { move = true, car = true, combat = true },
-        anim = action.anim,
-        prop = action.prop,
+        anim = isDown and action.downAnim or action.anim,
+        prop = not isDown and action.prop or nil,
     })
 
     if not completed then
@@ -404,53 +577,97 @@ RegisterNUICallback('jobMenuAction', function(data, cb)
 
     closeMenu()
     runExclusive(function()
-        runAction(data.type, action, target)
+        runAction(data.type, action, kind, target)
     end)
 end)
 
-RegisterNetEvent('d-jobcreator:jobMenu:arrest', function(officerId)
-    local officerPed = getPlayerPedFromServerId(officerId)
-    if not officerPed or isArrested then
+local function attachToOfficer(officerPed, position)
+    local ped = PlayerPedId()
+    if IsEntityAttachedToEntity(ped, officerPed) then
+        local coords = GetEntityCoords(ped)
+        if #(GetOffsetFromEntityGivenWorldCoords(officerPed, coords.x, coords.y, coords.z) - position) < 0.4 then
+            return
+        end
+    end
+    AttachEntityToEntity(ped, officerPed, -1, position.x, position.y, position.z, 0.0, 0.0, 0.0, false, false, false, true, 2, true)
+end
+
+local function detachFromOfficer(officerPed)
+    local ped = PlayerPedId()
+    if not IsEntityAttached(ped) then
         return
     end
 
-    isArrested = true
+    DetachEntity(ped, true, false)
+    if not officerPed or not DoesEntityExist(officerPed) then
+        return
+    end
+
+    local from, to = GetEntityCoords(officerPed), GetEntityCoords(ped)
+    local probe = StartExpensiveSynchronousShapeTestLosProbe(from.x, from.y, from.z, to.x, to.y, to.z, 1, ped, 4)
+    local _, hit = GetShapeTestResult(probe)
+    if hit == true or hit == 1 then
+        SetEntityCoordsNoOffset(ped, from.x, from.y, from.z, false, false, false)
+    end
+end
+
+RegisterNetEvent('d-jobcreator:jobMenu:paired', function(actionId, officerId)
+    if not actionId then
+        pairedWith = nil
+        return
+    end
+
+    local officerPed = getPlayerPedFromServerId(officerId)
+    if not officerPed or isDead() then
+        return
+    end
+
+    local pairing = {}
+    pairedWith = pairing
+    closeMenu()
     if lib.progressActive() then
         lib.cancelProgress()
     end
+    TriggerEvent('ox_inventory:closeInventory')
+    holsterWeapon()
 
-    local ped = PlayerPedId()
-    local coords = GetOffsetFromEntityInWorldCoords(officerPed, -0.1, 0.45, 0.0)
-    ClearPedTasks(ped)
-    SetEntityHeading(ped, GetEntityHeading(officerPed) + 20.0)
-    SetEntityCoordsNoOffset(ped, coords.x, coords.y, coords.z, true, false, false)
-    playAnim(ARREST_ANIM, 4500)
+    local action = JobMenu.getAction('gov', actionId)
+    ClearPedTasks(PlayerPedId())
+    ClearPedSecondaryTask(PlayerPedId())
+    attachToOfficer(officerPed, PAIRED_POSITION)
+    playAnim(action.targetAnim)
 
-    local endsAt = GetGameTimer() + 4500
-    while not isCuffed and GetGameTimer() < endsAt do
-        DisableAllControlActions(0)
-        for _, control in ipairs(FREE_CONTROLS) do
-            EnableControlAction(0, control, true)
+    local endsAt = GetGameTimer() + action.duration + 2000
+    while pairedWith == pairing and GetGameTimer() < endsAt do
+        if isDead() or not DoesEntityExist(officerPed) then
+            break
         end
+        updateInventoryLock()
+        disableAllControls()
         Wait(0)
     end
 
-    stopAnim(ARREST_ANIM)
-    isArrested = false
+    stopAnim(action.targetAnim)
+    if pairedWith and pairedWith ~= pairing then
+        return
+    end
+
+    pairedWith = nil
+    if not escortOfficer then
+        detachFromOfficer(officerPed)
+    end
+    updateInventoryLock()
 end)
 
 local function applyCuffs()
     local ped = PlayerPedId()
     if not IsPedCuffed(ped) then
         SetEnableHandcuffs(ped, true)
-        SetCurrentPedWeapon(ped, joaat('WEAPON_UNARMED'), true)
+        SetCurrentPedWeapon(ped, UNARMED, true)
     end
 
-    if LocalPlayer.state.invBusy ~= true then
-        LocalPlayer.state.invBusy = true
-    end
-
-    if not isDead() and not isPlayingAnim(CUFF_ANIM) then
+    updateInventoryLock()
+    if not pairedWith and not isDead() and not isPlayingAnim(CUFF_ANIM) then
         playAnim(CUFF_ANIM)
     end
 end
@@ -458,7 +675,7 @@ end
 local function removeCuffs()
     SetEnableHandcuffs(PlayerPedId(), false)
     stopAnim(CUFF_ANIM)
-    LocalPlayer.state.invBusy = false
+    updateInventoryLock()
 end
 
 RegisterNetEvent('d-jobcreator:jobMenu:cuffed', function(value)
@@ -467,13 +684,14 @@ RegisterNetEvent('d-jobcreator:jobMenu:cuffed', function(value)
     end
 
     isCuffed = value
+    pairedWith = nil
     if not value then
         return removeCuffs()
     end
 
     closeMenu()
     TriggerEvent('ox_inventory:closeInventory')
-    TriggerEvent('ox_inventory:disarm', true)
+    holsterWeapon()
 
     CreateThread(function()
         local nextCheck = 0
@@ -482,13 +700,17 @@ RegisterNetEvent('d-jobcreator:jobMenu:cuffed', function(value)
                 nextCheck = GetGameTimer() + 250
                 applyCuffs()
             end
-            for _, control in ipairs(CUFF_CONTROLS) do
-                DisableControlAction(0, control, true)
-            end
+            disableControls(CUFF_CONTROLS)
             Wait(0)
         end
     end)
 end)
+
+local function canKeepEscorting()
+    local ped = PlayerPedId()
+    return not isDead() and not isCuffed and not pairedWith
+        and not IsPedInAnyVehicle(ped, true) and not IsPedRagdoll(ped) and not IsPedSwimming(ped)
+end
 
 RegisterNetEvent('d-jobcreator:jobMenu:escorting', function(targetId)
     escortTarget = targetId or nil
@@ -496,35 +718,67 @@ RegisterNetEvent('d-jobcreator:jobMenu:escorting', function(targetId)
         return
     end
 
-    local action = JobMenu.getAction('gov', 'escort')
+    local anim = JobMenu.getAction('gov', 'escort').loop
+    local nextCheck = 0
     while escortTarget == targetId do
-        if isDead() or isCuffed or IsPedInAnyVehicle(PlayerPedId(), true) then
-            TriggerServerEvent('d-jobcreator:jobMenu:stopEscort')
-            break
+        if GetGameTimer() >= nextCheck then
+            nextCheck = GetGameTimer() + 250
+            if not canKeepEscorting() then
+                TriggerServerEvent('d-jobcreator:jobMenu:stopEscort')
+                break
+            end
+            if not isBusy and not isPlayingAnim(anim) then
+                playAnim(anim)
+            end
         end
-        if not isBusy and not isPlayingAnim(action.loop) then
-            playAnim(action.loop)
-        end
-        Wait(250)
+        disableControls(ESCORT_CONTROLS)
+        Wait(0)
     end
-    stopAnim(action.loop)
+    stopAnim(anim)
 end)
 
+local function getEscortedAnim(officerPed)
+    local anims = isCuffed and ESCORTED_ANIMS.cuffed or ESCORTED_ANIMS.free
+    if IsPedRunning(officerPed) or IsPedSprinting(officerPed) then
+        return anims.run
+    end
+    return IsPedWalking(officerPed) and anims.walk or nil
+end
+
+local function updateEscortedAnim(anim)
+    if escortedAnim and not anim then
+        stopAnim(escortedAnim)
+    end
+
+    escortedAnim = anim
+    if anim and not isPlayingAnim(anim) then
+        playAnim(anim)
+    end
+end
+
 RegisterNetEvent('d-jobcreator:jobMenu:escorted', function(officerId)
-    escortOfficer = officerId or nil
     if not officerId then
-        DetachEntity(PlayerPedId(), true, false)
+        local officerPed = escortOfficer and getPlayerPedFromServerId(escortOfficer)
+        escortOfficer = nil
+        updateEscortedAnim(nil)
+        detachFromOfficer(officerPed)
+        updateInventoryLock()
         return
     end
 
+    escortOfficer = officerId
     closeMenu()
+    if lib.progressActive() then
+        lib.cancelProgress()
+    end
+    stopAnim(HANDS_UP_ANIM)
+    holsterWeapon()
     if not isCuffed then
         lib.showTextUI('[X] Stop escort')
     end
 
-    local nextRequest = 0
+    local nextRequest, nextCheck = 0, 0
     while escortOfficer == officerId do
-        local ped = PlayerPedId()
         local officerPed = getPlayerPedFromServerId(officerId)
         local wantsRelease = not officerPed or isDead() or (not isCuffed and IsDisabledControlJustPressed(0, 73))
 
@@ -533,18 +787,19 @@ RegisterNetEvent('d-jobcreator:jobMenu:escorted', function(officerId)
             TriggerServerEvent('d-jobcreator:jobMenu:stopEscort')
         end
 
-        if officerPed and not isDead() then
-            if not IsEntityAttachedToEntity(ped, officerPed) then
-                AttachEntityToEntity(ped, officerPed, 11816, 0.54, 0.54, 0.0, 0.0, 0.0, 0.0, false, false, false, false, 2, true)
+        if GetGameTimer() >= nextCheck then
+            nextCheck = GetGameTimer() + 100
+            updateInventoryLock()
+            if officerPed and not isDead() then
+                attachToOfficer(officerPed, Config.EscortPosition)
+                updateEscortedAnim(getEscortedAnim(officerPed))
+            else
+                updateEscortedAnim(nil)
+                detachFromOfficer(officerPed)
             end
-        elseif IsEntityAttached(ped) then
-            DetachEntity(ped, true, false)
         end
 
-        DisableAllControlActions(0)
-        for _, control in ipairs(FREE_CONTROLS) do
-            EnableControlAction(0, control, true)
-        end
+        disableAllControls()
         Wait(0)
     end
 
@@ -648,11 +903,19 @@ AddEventHandler('onResourceStop', function(resourceName)
     if isOpen then
         SetNuiFocus(false, false)
     end
-    if isCuffed then
-        removeCuffs()
-    end
     if escortOfficer then
-        DetachEntity(PlayerPedId(), true, false)
         lib.hideTextUI()
     end
+    if escortOfficer or pairedWith then
+        DetachEntity(PlayerPedId(), true, false)
+        ClearPedTasks(PlayerPedId())
+    end
+    if isCuffed or escortOfficer or pairedWith then
+        isCuffed, escortOfficer, pairedWith = false, nil, nil
+        removeCuffs()
+    end
+    if escortTarget then
+        stopAnim(JobMenu.getAction('gov', 'escort').loop)
+    end
+    setFrozen(false)
 end)
